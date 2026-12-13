@@ -1,0 +1,24 @@
+# Only files explicitly selected for the public skill belong in this tree.
+*
+!/.gitignore
+!/README.md
+!/SKILL.md
+!/LICENSE
+!/scripts/
+!/scripts/*.py
+!/scripts/review.html
+!/references/
+!/references/*.md
+!/tests/
+!/tests/test_*.py
+!/examples/
+!/examples/room/
+!/examples/room/*.py
+!/examples/room/plan.png
+!/examples/room/survey.json
+!/examples/room/measurements.csv
+!/docs/
+!/docs/preview.png
+!/docs/room.png
+!/agents/
+!/agents/openai.yaml

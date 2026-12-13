@@ -1,0 +1,4 @@
+interface:
+  display_name: "LiDAR to CAD"
+  short_description: "Review a scan and floor plan, then build editable room geometry"
+  default_prompt: "Use $lidar-to-cad to inspect my point cloud, show me the floor-plan alignment for approval, then build my editable model."

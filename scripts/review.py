@@ -1,0 +1,159 @@
+"""Prepare an offline review of a local survey. No third-party modules."""
+import argparse
+import base64
+import csv
+import hashlib
+import json
+import runpy
+import shutil
+import struct
+from pathlib import Path
+
+from check_scale import compare, positive
+from cloud import finite, survey
+from scene import read_record
+
+HERE = Path(__file__).resolve().parent
+
+
+def demo(case):
+    src = HERE.parent / "examples" / "room"
+    case.mkdir(parents=True, exist_ok=False)
+    for name in ("measurements.csv", "survey.json", "plan.png"):
+        shutil.copyfile(src / name, case / name)
+    runpy.run_path(str(src / "generate.py"))["generate"](case / "scan.ply")
+
+
+def inputs(case):
+    def one(names, required=False):
+        paths = [case / n for n in names if (case / n).is_file()]
+        if len(paths) > 1 or (not paths and required):
+            raise ValueError(f"Expected one of {', '.join(names)} in {case}")
+        return paths[0] if paths else None
+
+    return (one(["survey.json"], True), one(["scan.ply", "scan.xyz"], True),
+            one(["plan.png", "plan.jpg", "plan.jpeg"]), one(["measurements.csv"]))
+
+
+def fingerprint(paths):
+    digest = hashlib.sha256(b"lidar-to-cad/review-v1\n")
+    for path in paths:
+        if path:
+            block = hashlib.sha256()
+            with path.open("rb") as f:
+                for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                    block.update(chunk)
+            digest.update(path.name.encode() + b"\0" + block.digest())
+    return digest.hexdigest()
+
+
+def validate_anchors(anchors):
+    if not isinstance(anchors, list):
+        raise ValueError("Expected a list of anchor pairs")
+    ids = set()
+    for pair in anchors:
+        if not isinstance(pair, dict) or pair.get("role") not in ("fit", "check"):
+            raise ValueError("Each anchor needs a fit or check role")
+        key = pair.get("id")
+        if not isinstance(key, str) or not key.strip() or key in ids:
+            raise ValueError("Each anchor needs a unique text ID")
+        ids.add(key)
+        finite(pair["plan_px"], 2)
+        finite(pair["scan_mm"], 2)
+
+
+def room_checks(room, sections, scale):
+    """Compare proposed clear spans with other stations across the same two faces."""
+    if not isinstance(room, dict):
+        raise ValueError("room must be an object")
+    for axis in "xyz":
+        if room.get(axis) not in sections or sections[room[axis]]["axis"] != axis:
+            raise ValueError(f"room.{axis} must name a section measured along {axis}")
+    for field in ("wall_mm", "slab_mm"):
+        positive(room[field], field)
+    openings = room.get("openings", [])
+    if not isinstance(openings, list) or not all(isinstance(item, dict) for item in openings):
+        raise ValueError("room.openings must be a list of objects")
+    checks = room.get("checks", [])
+    if not isinstance(checks, list) or len(checks) != len(set(checks)):
+        raise ValueError("room.checks must be a list of distinct section IDs")
+    tape = {r["id"]: r["tape_mm"] for r in (scale or {}).get("rows", []) if r["role"] == "check"}
+    result = []
+    for key in checks:
+        if key not in sections or key in (room["x"], room["y"], room["z"]):
+            raise ValueError(f"{key} must name a separate room check section")
+        observed = sections[key]
+        source = room[observed["axis"]]
+        target = sections[source]
+        span = target["high_mm"] - target["low_mm"]
+        result.append({"id": key, "source": source, "model_mm": span,
+                       "model_minus_scan_mm": span - observed["distance_mm"],
+                       "model_minus_tape_mm": span - tape[key] if key in tape else None})
+    return result
+
+
+def inspect(case):
+    paths = inputs(case)
+    manifest, scan, image, tape = paths
+    key = fingerprint(paths)
+    config = read_record(manifest)
+    validate_anchors(config.get("anchors", []))
+    data = survey(scan, config)
+    data["review_id"] = key
+    data["config"] = config
+    data["plan"] = None
+    if image:
+        typ = "png" if image.suffix == ".png" else "jpeg"
+        data["plan"] = f"data:image/{typ};base64," + base64.b64encode(image.read_bytes()).decode()
+    elif config.get("anchors"):
+        raise ValueError("Anchors require a plan image")
+    if "max_error_mm" in config:
+        positive(config["max_error_mm"], "max_error_mm")
+    data["scale"] = compare(tape, data["sections"]) if tape else None
+    if "room" in config:
+        data["room_checks"] = room_checks(config["room"], data["sections"], data["scale"])
+    if fingerprint(inputs(case)) != key:
+        raise ValueError("Inputs changed during analysis. Restart review.")
+    return data
+
+
+def prepare(case):
+    data = inspect(case)
+    template = (HERE / "review.html").read_text(encoding="utf-8")
+    payload = json.dumps(data, ensure_ascii=True, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
+    html = template.replace("__SURVEY_DATA__", payload)
+    report = {k: v for k, v in data.items() if k not in ("plan", "points")}
+    report["has_plan"] = bool(data["plan"])
+    for name, body in (("review.html", html), ("report.json", json.dumps(report, indent=2, allow_nan=False))):
+        out = case / name
+        if out.is_symlink() or (out.exists() and out.stat().st_nlink != 1):
+            raise ValueError(f"Expected a regular output file at {out}")
+        out.write_text(body, encoding="utf-8")
+    print(f"{data['count']:,} points, {data['in_slice']:,} in section. Review {data['review_id'][:10]}")
+    if not data["plan"]:
+        print("Scan only. Ask for a dimensioned plan and a marked orientation.")
+    if not data["scale"] or not data["scale"]["check_count"]:
+        print("No held-out tape checks. Scale is unverified.")
+    print("Open", (case / "review.html").resolve().as_uri())
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("case", nargs="?", type=Path)
+    parser.add_argument("--demo", action="store_true", help="Create a new synthetic case (default work/demo)")
+    args = parser.parse_args()
+    case = args.case or Path("work/demo")
+    if not args.demo and not args.case:
+        parser.error("Pass a survey directory or --demo")
+    try:
+        if args.demo:
+            if case.exists():
+                raise ValueError(f"{case} exists. Reopen review.html, or rerun without --demo.")
+            demo(case)
+        prepare(case)
+    except (OSError, ValueError, TypeError, IndexError, KeyError, OverflowError, csv.Error, struct.error) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()

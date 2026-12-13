@@ -1,0 +1,28 @@
+{
+  "units": "m",
+  "up": "z",
+  "slice_mm": [1050, 1350],
+  "max_error_mm": 35,
+  "anchors": [
+    {"id":"A", "role":"fit",   "plan_px":[120,790],  "scan_mm":[0,0]},
+    {"id":"B", "role":"fit",   "plan_px":[1080,110], "scan_mm":[4782,3400]},
+    {"id":"C", "role":"check", "plan_px":[120,110],  "scan_mm":[0,3400]},
+    {"id":"D", "role":"check", "plan_px":[1080,790], "scan_mm":[4800,0]},
+    {"id":"E", "role":"check", "plan_px":[240,790],  "scan_mm":[600,0]}
+  ],
+  "sections": [
+    {"id":"W1","axis":"x","faces_mm":[-50,50,4750,4850],"patch_mm":[300,1500,1000,1400]},
+    {"id":"D1","axis":"y","faces_mm":[-50,50,3350,3450],"patch_mm":[1600,2200,1000,1400]},
+    {"id":"W2","axis":"x","faces_mm":[-50,50,4750,4850],"patch_mm":[1800,3000,1000,1400]},
+    {"id":"D2","axis":"y","faces_mm":[-50,50,3350,3450],"patch_mm":[4100,4700,1000,1400]},
+    {"id":"H1","axis":"z","faces_mm":[-50,50,2550,2650],"patch_mm":[1800,3000,1000,2400]}
+  ],
+  "room": {
+    "x":"W1", "y":"D1", "z":"H1", "wall_mm":140, "slab_mm":120,
+    "checks":["W2", "D2"],
+    "openings":[
+      {"id":"Door-01","wall":"south","at_mm":600,"width_mm":900,"bottom_mm":0,"top_mm":2100,"evidence":"Synthetic jamb and head measurements"},
+      {"id":"Window-01","wall":"north","at_mm":2400,"width_mm":1600,"bottom_mm":920,"top_mm":2200,"evidence":"Synthetic window reveal measurements"}
+    ]
+  }
+}

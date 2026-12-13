@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Alignment review · LiDAR to CAD</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#13161a;--sub:#505865;--line:#c8cbd0;--blue:#173796;--warn:#984020}
+body{margin:0;background:#ededed;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1450px,94%);margin:0 auto 60px}
+header,.row,.toolbar,.actions,.inline{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,.row,.toolbar{justify-content:space-between}
+header{height:68px;border-bottom:1px solid var(--line);font-size:14px}
+header .inline{gap:9px;font-size:16px;letter-spacing:-.03em}
+header svg{color:var(--blue)}
+small,.muted{color:var(--sub);font-size:13px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(29px,3vw,46px);font-weight:500;line-height:1.12;letter-spacing:-.047em;margin:28px 0 6px}
+h2{font-size:20px;letter-spacing:-.03em;font-weight:550;margin-bottom:8px}
+.layout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(330px,1fr);gap:clamp(28px,4vw,70px);margin-top:24px;align-items:start}
+#left{position:sticky;top:10px}
+button,input,textarea{font:inherit;color:inherit;accent-color:var(--blue)}
+button{cursor:pointer;background:transparent;color:var(--blue);font-weight:550;border:none;padding:6px 0;min-height:36px}
+button:disabled{opacity:.42;cursor:default}
+button:hover:not(:disabled){text-decoration:underline;text-underline-offset:4px}
+button[aria-pressed]{color:var(--sub);border-bottom:2px solid transparent}
+button[aria-pressed=true]{color:var(--blue);border-color:var(--blue)}
+#approve{background:var(--blue);color:white;padding:10px 18px;border-radius:5px}
+.toolbar{border-bottom:1px solid var(--line);margin-bottom:14px;min-height:41px}
+#key{display:flex;gap:19px;align-items:center;font-size:13px}
+#key span:before{display:inline-block;width:9px;height:9px;content:"";margin-right:6px;border-radius:50%;background:#1164ed}
+#key span+span:before{border-radius:0;background:#696e76}
+#board{position:relative}
+canvas{display:block;width:100%;height:auto;background:white;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#picks{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#picks canvas{cursor:crosshair;margin-top:8px}
+#opacity{width:clamp(80px,11vw,160px);margin:0}
+#status{font-size:14px;margin:12px 0;color:var(--blue)}
+.controls{padding:10px 0}
+#zoom button{font-size:20px;min-width:28px}
+#zoom #reset{font-size:14px}
+.side{padding-top:6px}
+section{padding:18px 0;border-top:1px solid var(--line)}
+section:first-child{padding-top:0;border-top:none}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+th,td{text-align:right;font-family:inherit;overflow-wrap:anywhere;max-width:140px;padding:4px 0 4px 6px}
+th{color:var(--sub);font-weight:450;font-size:12px}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+td:first-child{font-weight:550}
+td button{min-height:0;padding:0 6px}
+td .locate{padding:0;text-decoration:underline;text-underline-offset:3px}
+tr[data-selected]{color:var(--blue);background:#1737960c}
+#where{margin-top:5px;font-size:13px;color:var(--blue)}
+tr+tr td{border-top:1px solid #dadddf}
+label.check{display:flex;align-items:flex-start;gap:9px;margin:10px 0;font-size:14px}
+input[type=checkbox]{flex-shrink:0;width:17px;height:17px;margin:2px 0}
+textarea{width:100%;background:transparent;padding:9px;resize:vertical;border:1px solid #adb2ba;border-radius:3px;margin:6px 0;font-size:14px}
+summary{cursor:pointer;color:var(--blue);font-weight:550;padding:4px 0}
+.warn,#status.warn{color:var(--warn)}
+[hidden]{display:none!important}
+#pickHelp{margin:12px 0}
+#saveMsg{font-size:14px;color:var(--blue);margin-top:10px}
+@media(max-width:900px){.layout{grid-template-columns:1fr;gap:20px}#left{position:static}header{height:auto;padding:14px 0}.side{padding:0}#picks{grid-template-columns:1fr}#picks canvas{max-height:35vh;object-fit:fill}#key{gap:10px}.toolbar{gap:6px}main{width:92%}.controls{gap:6px}.inline{gap:9px}#key{font-size:12px}#zoom{gap:2px}h1{margin-top:18px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="inline"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 9V2h7M17 2h7v7M24 17v7h-7M9 24H2v-7M7 16V9l6-3 6 3v7l-6 4zM7 9l6 4 6-4m-6 4v7"/></svg><b>LiDAR to CAD</b></div><small id="meta"></small></header>
+<h1 id="title">Check the alignment</h1>
+<p id="intro">Check the door swing, room corners and at least one feature away from the alignment line.</p>
+<noscript>Enable JavaScript locally to review the inputs. No connection is needed.</noscript>
+<div class="layout">
+<div id="left">
+<div class="toolbar">
+<div class="inline"><button id="compare" aria-pressed="true">Overlay</button><button id="edit" aria-pressed="false">Edit pairs</button></div>
+<div id="key"><span>Scan</span><span id="pk">Floor plan</span></div>
+</div>
+<div id="board">
+<canvas id="canvas" width="1000" height="742" aria-label="Registered floor plan and horizontal laser scan"></canvas>
+<div id="picks" hidden>
+<div>1 · Pick on the drawing<canvas id="drawing" width="640" height="560"></canvas></div>
+<div>2 · Pick the same spot in the scan<canvas id="slice" width="640" height="560"></canvas></div>
+</div>
+</div>
+<div class="row controls">
+<label class="inline" id="fade">Plan opacity <input id="opacity" aria-label="Plan opacity" type="range" min="0" max="100" value="65"></label>
+<div id="zoom" class="inline"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset">Fit view</button></div>
+</div>
+<div id="pickTools" hidden>
+<div class="row"><label><input id="fit" type="radio" name="role" checked> Fit</label><label><input id="check" type="radio" name="role"> Check</label><button id="undo">Undo last</button><button id="clear">Clear pairs</button></div>
+<p class="muted" id="pickHelp">Pick two distant corners for the fit. Use a third point off that line as a check. Drag to pan, scroll to zoom.</p>
+</div>
+<p class="muted" id="sliceInfo"></p><p id="status" role="status"></p><p id="where"></p>
+</div>
+<div class="side">
+<section id="alignment">
+<div class="row"><h2>Landmarks</h2><small id="limit"></small></div>
+<p class="muted" id="subtitle">Only fit points move the drawing. Checks measure the remaining offset.</p>
+<table id="points"><thead><tr><th>Point</th><th>Role</th><th>Offset</th><th hidden>Remove</th></tr></thead><tbody></tbody></table>
+</section>
+<section>
+<h2>Tape measurements</h2>
+<p class="muted">Scan minus tape, in millimetres. Original scale retained.</p>
+<table id="tape"><thead><tr><th>ID</th><th>Role</th><th>Tape</th><th>Scan</th><th>Difference</th></tr></thead><tbody></tbody></table>
+<p id="scaleNote" class="muted"></p><details id="more"><summary>See measurement locations</summary><div id="locations"></div></details>
+</section>
+<section id="recipe" hidden><h2>Proposed geometry</h2><p id="recipeText" class="muted"></p></section>
+<section>
+<h2>Your decision</h2>
+<label class="check"><input type="checkbox" id="orientation"><span id="direction">I checked the orientation, room identities and openings against the scan.</span></label>
+<label class="check"><input type="checkbox" id="units"><span>I checked the units, measurement locations and unresolved differences.</span></label>
+<textarea id="notes" rows="2" aria-label="Review notes" placeholder="Describe a mismatch or a limitation to keep in the model."></textarea>
+<div class="actions"><button id="approve" disabled>Save approval</button><button id="revise">Request changes</button></div>
+<p class="muted" id="saveMsg" role="status">Send the downloaded JSON to your agent. Both files and decisions stay local.</p>
+</section>
+</div></div></main>
+<script type="application/json" id="data">__SURVEY_DATA__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const data=JSON.parse($('data').textContent), cfg=data.config, image=new Image(), hasPlan=!!data.plan;
+const num=x=>x==null?'—':x.toFixed(1), integer=x=>x.toLocaleString('en-US');
+const limit=Number(cfg.max_error_mm)||null, points=data.points;
+let anchors=cfg.anchors||[], pending=null, editing=false, fit=null, ready=false, loaded=!hasPlan;
+const box=[Infinity,Infinity,-Infinity,-Infinity];
+for(const [x,y] of points){
+  box[0]=Math.min(box[0],x);box[2]=Math.max(box[2],x);
+  box[1]=Math.min(box[1],y);box[3]=Math.max(box[3],y);
+}
+$('meta').textContent='Local review  /  '+data.review_id.slice(0,10);
+$('sliceInfo').textContent=integer(data.count)+' points   ·   Z '+cfg.slice_mm.join(' to ')+' mm   ·   '+integer(data.in_slice)+' in slice   ·   '+cfg.units+' source, '+cfg.up.toUpperCase()+' up';
+$('limit').textContent=limit?'Limit '+limit+' mm':'No project limit';
+function cell(row,value){
+ const td=row.insertCell();td.textContent=value;return td;
+}
+let selected=null;
+const scale=data.scale;
+$('tape').hidden=$('more').hidden=!scale?.rows.length;
+for(const r of scale?.rows||[]){
+ const tr=$('tape').tBodies[0].insertRow();
+ for(const x of [r.id,r.role,num(r.tape_mm),num(r.scan_mm),(r.delta_mm>0?'+':'')+num(r.delta_mm)])cell(tr,x);
+ const line=document.createElement('p');line.className='muted';
+ const section=Object.hasOwn(data.sections,r.id)?data.sections[r.id]:null;
+ if(section){
+    const button=document.createElement('button');button.textContent=r.id;button.className='locate';
+    button.title='Locate section';button.setAttribute('aria-pressed','false');
+    button.onclick=()=>{
+      selected=selected===r.id?null:r.id;
+      for(const row of $('tape').tBodies[0].rows){
+        row.toggleAttribute('data-selected',!!selected&&row===tr);
+        row.querySelector('button')?.setAttribute('aria-pressed',String(!!selected&&row===tr));
+      }
+      $('where').textContent=selected?line.textContent+' · Approximate section centre.':'';
+      redraw();
+    };
+    tr.cells[0].replaceChildren(button);
+ }
+ line.textContent=r.id+' · '+(r.from||'?')+' → '+(r.to||'?')+' · '+(r.height_mm?'at '+r.height_mm+' mm':'height unspecified')+
+   (section?' · '+section.pairs+' patch pairs, median absolute deviation '+num(section.mad_mm)+' mm':'');
+ $('locations').append(line);
+}
+$('scaleNote').textContent=scale?.check_count?
+ 'Held-out mean absolute difference '+num(scale.check_mae_mm)+' mm.'+(scale.candidate?' At ×'+scale.candidate.toFixed(6)+' it would be '+num(scale.candidate_check_mae_mm)+' mm.':''):
+ 'No held-out checks. Scale is unverified. If possible, add distances on a marked plan.';
+if(cfg.room){
+ $('recipe').hidden=false;
+ const r=cfg.room;
+ $('recipeText').textContent='Inside faces from '+[r.x,r.y,r.z].join(', ')+'. Assumed wall depth '+r.wall_mm+' mm and slab '+r.slab_mm+' mm.';
+ const signed=x=>(x>0?'+':'')+num(x)+' mm';
+ for(const check of data.room_checks){
+  const p=document.createElement('p');
+  p.textContent=check.id+' · Using '+check.source+' gives '+num(check.model_mm)+' mm here. Model minus scan '+signed(check.model_minus_scan_mm)+
+    (check.model_minus_tape_mm==null?'':', model minus tape '+signed(check.model_minus_tape_mm))+'.';
+  $('recipe').append(p);
+ }
+ for(const o of r.openings||[]){
+  const p=document.createElement('p');p.className='muted';
+  p.textContent=o.id+' · '+o.wall+' · offset '+o.at_mm+' · width '+o.width_mm+' · Z '+o.bottom_mm+' to '+o.top_mm+' mm';$('recipe').append(p);
+ }
+}
+function solve(){
+ const rows=anchors.filter(p=>p.role==='fit');
+ if(rows.length<2)return null;
+ let u=0,v=0,x=0,y=0;
+ for(const p of rows){u+=p.plan_px[0];v+=p.plan_px[1];x+=p.scan_mm[0];y+=p.scan_mm[1]}
+ const n=rows.length;u/=n;v/=n;x/=n;y/=n;
+ let den=0,a=0,b=0;
+ for(const p of rows){
+  const du=p.plan_px[0]-u,dv=v-p.plan_px[1],dx=p.scan_mm[0]-x,dy=p.scan_mm[1]-y;
+  den+=du*du+dv*dv;a+=du*dx+dv*dy;b+=du*dy-dv*dx;
+ }
+ a/=den;b/=den;
+ if(!Number.isFinite(a+b)||!Math.hypot(a,b))return null;
+ const tx=x-a*u-b*v,ty=y-b*u+a*v;
+ const apply=([u,v])=>[a*u+b*v+tx,b*u-a*v+ty];
+ return {a,b,tx,ty,apply};
+}
+function independent(){
+ const f=anchors.filter(p=>p.role==='fit'),first=f[0];
+ const distance=p=>Math.hypot(...p.plan_px.map((x,i)=>x-first.plan_px[i]));
+ const end=f.reduce((a,b)=>distance(a)>=distance(b)?a:b);
+ function side(point,key){
+   const [x,y]=first[key],[u,v]=end[key],[i,j]=point[key];return (u-x)*(j-y)-(v-y)*(i-x);
+ }
+ return anchors.some(p=>p.role==='check'&&side(p,'plan_px')*side(p,'scan_mm')<0);
+}
+const views={};
+function paint(id){
+ const canvas=$(id);
+ if(!canvas.clientWidth)return;
+ const W=canvas.clientWidth,H=canvas.clientHeight,ratio=Math.min(3,window.devicePixelRatio||1);
+ canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);
+ const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);
+ const source=id==='drawing',over=id==='canvas';
+ const bounds=source?[0,0,image.width,image.height]:[...box];
+ if(over&&fit&&loaded){
+   for(const i of [0,image.width])for(const j of [0,image.height]){
+     const [x,y]=fit.apply([i,j]);
+     bounds[0]=Math.min(bounds[0],x);bounds[1]=Math.min(bounds[1],y);
+     bounds[2]=Math.max(bounds[2],x);bounds[3]=Math.max(bounds[3],y);
+   }
+ }
+ const view=views[id]??={zoom:1,dx:0,dy:0};
+ const pad=hasPlan&&over&&fit?12:64;
+ const s=Math.min((W-pad)/(bounds[2]-bounds[0]),(H-pad-22)/(bounds[3]-bounds[1]))*view.zoom;
+ const sy=source?s:-s;
+ const tx=W/2-s*(bounds[2]+bounds[0])/2+view.dx,ty=H/2-(source?0:10)-sy*(bounds[3]+bounds[1])/2+view.dy;
+ view.inverse=([x,y])=>[(x-tx)/s,(y-ty)/sy];
+ const screen=([x,y])=>[x*s+tx,y*sy+ty];
+ if(source&&loaded){
+   ctx.drawImage(image,tx,ty,image.width*s,image.height*s);
+ }else{
+   ctx.save();ctx.translate(tx,ty);ctx.scale(s,sy);
+   if(over&&fit&&loaded){
+     ctx.save();ctx.transform(fit.a,fit.b,fit.b,-fit.a,fit.tx,fit.ty);
+     ctx.globalAlpha=Number($('opacity').value)/100;ctx.drawImage(image,0,0);ctx.restore();
+   }
+   ctx.restore();ctx.fillStyle='#175be2';ctx.globalAlpha=.83;
+   const d=Math.min(3,Math.max(1.7,W/300));
+   for(const p of points){const [x,y]=screen(p);ctx.fillRect(x-d/2,y-d/2,d,d)}
+   ctx.globalAlpha=1;
+   if(selected){
+     const f=data.sections[selected],spec=cfg.sections.find(v=>v.id===selected);
+     const [u0,u1,v0,v1]=spec.patch_mm,mid=(u0+u1)/2;
+     const pts=f.axis==='z'?[[mid,(v0+v1)/2]]:[f.low_mm,f.high_mm].map(w=>f.axis==='x'?[w,mid]:[mid,w]);
+     const [a,b]=pts.map(screen);
+     ctx.save();ctx.strokeStyle='#ab441e';ctx.fillStyle='#ab441e';ctx.lineWidth=2;
+     if(b){ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}
+     for(const p of pts){ctx.beginPath();ctx.arc(...screen(p),4,0,Math.PI*2);ctx.fill()}
+     const x=b?(a[0]+b[0])/2:a[0],y=b?(a[1]+b[1])/2:a[1];
+     ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+     const label=selected+' · '+num(f.distance_mm)+' mm';
+     ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.strokeText(label,x,y-14);ctx.fillText(label,x,y-14);
+     ctx.restore();
+   }
+   const bar=10**Math.floor(Math.log10(W/(3*s)));
+   ctx.strokeStyle='#36404f';ctx.lineWidth=1.5;
+   ctx.beginPath();ctx.moveTo(15,H-16);ctx.lineTo(15+bar*s,H-16);ctx.stroke();
+   ctx.font='12px system-ui';ctx.fillStyle='#36404f';ctx.fillText(bar>=1000?bar/1000+' m':bar+' mm',21+bar*s,H-12);
+ }
+ function mark(p,id,color){
+   const [x,y]=screen(p);
+   ctx.beginPath();ctx.arc(x,y,5,0,2*Math.PI);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=1.7;ctx.stroke();
+   ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+   const labelY=y>28?y-17:y+16;
+   ctx.lineWidth=4;ctx.strokeText(id,x,labelY);ctx.fillText(id,x,labelY);
+ }
+ for(const p of anchors){
+   if(over&&fit){
+     const predicted=screen(fit.apply(p.plan_px)),actual=screen(p.scan_mm);
+     ctx.beginPath();ctx.moveTo(...predicted);ctx.lineTo(...actual);ctx.strokeStyle='#cc5020';ctx.lineWidth=1.5;ctx.stroke();
+     ctx.strokeRect(predicted[0]-4,predicted[1]-4,8,8);
+   }
+   mark(source?p.plan_px:p.scan_mm,p.id,p.role==='fit'?'#17273a':'#ab441e');
+ }
+ if(source&&pending)mark(pending,'+','#175be2');
+}
+function redraw(){for(const id of editing?['drawing','slice']:['canvas'])paint(id)}
+function zoom(id,delta,x,y){
+ const v=views[id],z=Math.max(.15,Math.min(80,v.zoom*delta)),a=z/v.zoom;
+ v.dx=x-a*(x-v.dx);v.dy=y-a*(y-v.dy);v.zoom=z;paint(id);
+}
+for(const id of ['canvas','drawing','slice']){
+ const el=$(id);
+ let drag=null;
+ el.onwheel=e=>{
+   e.preventDefault();zoom(id,e.deltaY<0?1.18:1/1.18,e.offsetX-el.clientWidth/2,e.offsetY-el.clientHeight/2);
+ };
+ el.onpointerdown=e=>{
+   if(drag)return;
+   el.setPointerCapture(e.pointerId);
+   drag={x:e.clientX,y:e.clientY,p:e.pointerId,vx:views[id].dx,vy:views[id].dy};
+ };
+ el.onpointermove=e=>{
+   if(drag?.p!==e.pointerId)return;
+   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+   if(Math.hypot(dx,dy)>3){drag.moved=true;views[id].dx=drag.vx+dx;views[id].dy=drag.vy+dy;paint(id)}
+ };
+ el.onpointercancel=()=>drag=null;
+ el.onpointerup=e=>{
+   if(drag?.p!==e.pointerId)return;
+   const moved=drag.moved;drag=null;
+   if(moved||!editing||!loaded)return;
+   const r=el.getBoundingClientRect();
+   const pos=views[id].inverse([e.clientX-r.left,e.clientY-r.top]).map(v=>Math.round(v*100)/100);
+   if(id==='drawing'){
+     if(pos[0]<0||pos[0]>image.width||pos[1]<0||pos[1]>image.height)return;
+     pending=pos;
+   }else if(pending){
+     let i=1;while(anchors.some(p=>p.id==='P'+i))i++;
+     anchors.push({id:'P'+i,role:$('fit').checked?'fit':'check',plan_px:pending,scan_mm:pos});
+     pending=null;
+     if(anchors.filter(a=>a.role==='fit').length>=2)$('check').checked=true;
+   }
+   refresh(true);
+ };
+}
+function enable(){
+ $('approve').disabled=!(ready&&$('orientation').checked&&$('units').checked);
+}
+function refresh(changed=false){
+ if(changed){
+  $('orientation').checked=$('units').checked=false;
+  $('saveMsg').textContent='Check the updated overlay before saving.';
+ }
+ fit=hasPlan?solve():null;
+ $('canvas').hidden=editing;$('picks').hidden=$('pickTools').hidden=!editing;
+ $('fade').hidden=editing||!hasPlan;
+ $('compare').setAttribute('aria-pressed',String(!editing));
+ $('edit').setAttribute('aria-pressed',String(editing));
+ $('compare').disabled=editing&&(!fit||!!pending);
+ $('edit').disabled=hasPlan&&!loaded;
+ $('edit').hidden=$('pk').hidden=!hasPlan;
+ $('points').tHead.rows[0].lastElementChild.hidden=!editing;
+ const tbody=$('points').tBodies[0];tbody.replaceChildren();
+ let worst=0;
+ for(const [i,p] of anchors.entries()){
+   const diff=fit?Math.hypot(...fit.apply(p.plan_px).map((v,j)=>v-p.scan_mm[j])):null;
+   worst=Math.max(worst,diff||0);
+   const tr=tbody.insertRow();cell(tr,p.id);cell(tr,p.role);
+   const value=cell(tr,diff===null?'—':num(diff)+' mm');
+   if(limit&&diff>limit)value.className='warn';
+   if(editing){
+     const btn=document.createElement('button');btn.textContent='×';btn.setAttribute('aria-label','Remove '+p.id);
+     btn.onclick=()=>{anchors.splice(i,1);refresh(true)};cell(tr,'').append(btn);
+   }
+ }
+ let reason='';
+ if(hasPlan){
+  if(!loaded)reason='Waiting for the plan image.';
+  else if(pending)reason='Pick the matching point in the scan, or undo.';
+  else if(!fit)reason='Choose two distinct fit pairs on opposite sides of the plan.';
+  else if(!independent())reason='Add an independent check off the fit line. Verify the plan is not mirrored.';
+  else if(limit&&worst>limit)reason='Offset above the project limit. Check the point pairs and image orientation.';
+  else if(editing)reason='Switch to Overlay to inspect your changes.';
+ }
+ ready=!reason;
+ $('orientation').disabled=$('units').disabled=!ready;
+ $('status').className=reason?'warn':'';
+ $('status').textContent=reason||(hasPlan?'Largest landmark offset '+num(worst)+' mm. Drag to pan or zoom to inspect.':'No plan supplied. Confirm scan orientation only.');
+ enable();redraw();
+}
+$('compare').onclick=()=>{editing=false;refresh()};
+$('edit').onclick=()=>{if(editing)return;editing=true;pending=null;$('check').checked=anchors.filter(p=>p.role==='fit').length>=2;$('fit').checked=!$('check').checked;refresh(true)};
+$('clear').onclick=()=>{anchors=[];pending=null;$('fit').checked=true;refresh(true)};
+$('undo').onclick=()=>{if(!pending)anchors.pop();pending=null;refresh(true)};
+$('opacity').oninput=redraw;
+$('orientation').onchange=$('units').onchange=enable;
+$('reset').onclick=()=>{for(const k in views)delete views[k];redraw()};
+for(const k of ['plus','minus'])$(k).onclick=()=>{for(const id of editing?['drawing','slice']:['canvas'])zoom(id,k==='plus'?1.5:1/1.5,0,0)};
+function save(ok){
+ const notes=$('notes').value.trim();
+ if(ok&&$('approve').disabled)return;
+ if(!ok&&!notes){$('saveMsg').textContent='Add a note about what to correct.';$('notes').focus();return}
+ const file={decision:ok?'approved':'revise',confirmed:ok,review_id:data.review_id,mode:hasPlan?'overlay':'scan-only',anchors,notes};
+ const link=document.createElement('a');
+ link.download=ok?'approval.json':'changes.json';
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(file,null,2)],{type:'application/json'}));
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+ $('saveMsg').textContent='Give '+link.download+' to your agent for review '+data.review_id.slice(0,10)+'.';
+}
+$('approve').onclick=()=>save(true);$('revise').onclick=()=>save(false);
+if(hasPlan){
+ $('edit').disabled=true;
+ image.onload=()=>{loaded=true;editing=!solve();refresh()};
+ image.onerror=()=>{$('status').textContent='Could not load plan. Export it as PNG or JPEG and try again.'};
+ image.src=data.plan;
+}else{
+ $('title').textContent='Check the scan';
+ $('intro').textContent='A dimensioned drawing will help locate tape readings. Continue without a plan only if you can identify the room.';
+ $('compare').textContent='Scan only';$('alignment').hidden=true;
+ $('direction').textContent='I can identify the room and orientation. I accept that there is no plan alignment.';
+ refresh();
+}
+window.addEventListener('resize',()=>{if(loaded)redraw()});
+</script>
+</body></html>

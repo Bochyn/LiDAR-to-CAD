@@ -1,0 +1,52 @@
+# Export and handoff
+
+The two writers consume the same reviewed `scene.json`. They also work with agent-generated files following this contract. The writers check geometry and provenance. The earlier review step establishes human consent.
+
+```json
+{
+  "schema": 1,
+  "units": "mm",
+  "review_id": "replace-with-the-verified-input-digest",
+  "objects": [
+    {
+      "id": "Wall-01",
+      "layer": "Walls",
+      "status": "inferred",
+      "evidence": "Two finish planes measured at W1. Thickness assumed.",
+      "min": [0,0,0],
+      "max": [4800,140,2600]
+    }
+  ]
+}
+```
+
+Use local, axis-aligned boxes with finite millimetre bounds. Names are unique ignoring case, up to 63 UTF-8 bytes. Start with a letter or digit and use letters, digits, spaces, dots, underscores or hyphens. Status is `measured`, `inferred` or `assumed`. Limits for these helpers are ±1 km and a minimum 0.1 mm per axis. These are file checks, unrelated to survey accuracy.
+
+## Rhino 8 file
+
+Use a Python environment containing `rhino3dm`. Tested with Python 3.12 and `rhino3dm==9.2.0`. On macOS or Linux, run these commands from the repository root to install the dependency in a project environment and export the example.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install rhino3dm==9.2.0
+.venv/bin/python scripts/export_rhino.py work/demo/model/scene.json work/demo/model/room.3dm
+```
+
+On Windows use the environment's `Scripts/python.exe`. A local Rhino installation is optional for the writer. It creates named closed Breps on layers in a millimetre document, then reads them back using rhino3dm.
+
+## Blender
+
+Use the Blender executable. Tested with Blender 5.3.1. On macOS replace `blender` with `/Applications/Blender.app/Contents/MacOS/Blender` if necessary. No add-on is required.
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/export_blender.py -- work/demo/model/scene.json work/demo/model/room.blend
+```
+
+Run in a separate process. This creates a fresh scene with one metre per Blender unit, displays mm, uses one mesh per solid and maps layers to collections. It reopens the file in Blender and checks world-space geometry.
+
+## Verify the handoff
+
+- Both writers require a new path in an existing folder. Use a new filename per revision. In the demo expect 10 objects in Walls and Slabs, with an open door and a window gap.
+- Recheck units, IDs, layer membership, solid closure, world bounds and `lidar_to_cad.*` attributes after reopening. The helpers check these against the scene file. For custom geometry, supply equivalent checks.
+- Inspect an overhead view and cuts at the openings. Check shared walls for duplicate solids, confirm clear dimensions and compare a representative set of modeled faces with the points. Record coverage and outliers. Check important features against independent measurements. Separate file fidelity, model-to-scan distance and physical accuracy.
+- Report uncertainties, which views were inspected, and the next few measurements that would change the result. Review metadata and identifying geometry before any public release.

@@ -1,0 +1,6 @@
+id,role,from,to,height_mm,tape_mm,scan_mm
+W1,fit,West finish near door,East finish near door,1200,4801,
+D1,fit,South finish at x1900,North finish at x1900,1200,3398,
+W2,check,West finish by window,East finish by window,1200,4800,
+D2,check,South finish at x4400,North finish at x4400,1200,3402,
+H1,note,Floor,Ceiling,,2600,
