@@ -20,6 +20,10 @@ from room import room_scene
 HERE = Path(__file__).resolve().parent
 
 
+def logo_uri():
+    return "data:image/png;base64," + base64.b64encode((HERE.parent / "docs/logo.png").read_bytes()).decode()
+
+
 def demo(case):
     src = HERE.parent / "examples" / "room"
     case.mkdir(parents=True, exist_ok=False)
@@ -341,7 +345,7 @@ def prepare(case, *, ask=None, change=None, lang=None, focus_wall=None):
     template = (HERE / "review.html").read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=True, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
     before, after = template.split("__ROOM_FRAME__")
-    page = before + room + after.replace("__SURVEY_DATA__", payload)
+    page = before.replace("__LOGO__", logo_uri()) + room + after.replace("__SURVEY_DATA__", payload)
     report = {k: v for k, v in data.items() if k not in ("plan", "points")}
     report["has_plan"] = bool(data["plan"])
     sheet, report["inspection"] = inspection.sheet(volume.rows, data)

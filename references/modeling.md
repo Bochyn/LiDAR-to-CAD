@@ -2,6 +2,8 @@
 
 ## One rectangular room
 
+[Compare the fictional scan and its ten structural solids](../docs/room.png) before adding any window frames or fittings.
+
 The [worked recipe](../examples/room/survey.json) adds an optional `room` object. Choose section IDs for `x`, `y` and `z` that actually span the same room. The builder uses the median low and high faces from each set of supported patches as interior bounds. Their difference may differ slightly from the median of pairwise distances used in the audit. Review the full spread before choosing representative planes.
 
 - `wall_mm` extends **outward** from each interior face. `slab_mm` extends below the floor. Both must be positive. The slab spans the clear interior footprint. These depths are assumptions.

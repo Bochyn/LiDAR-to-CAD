@@ -1,8 +1,10 @@
 # Export and handoff
 
-For someone who just wants to download the model, use a local Python interpreter with `rhino3dm` and add `--with-3dm` to the final `viewer.py` command. The person clicks **Download model (.3dm)** in the finished page. The archive is embedded in the HTML and has the same detailed solids and layer names. No network or Rhino installation is needed for downloading. Keep the file private.
+**Download 3D** saves a GLB in metres with Y up. It includes every modeled solid in the home, regardless of camera position. It omits photos, survey notes and points. The review snapshot is provisional. For a scan without a proposed shell, **Scan sample** saves the sampled points in local millimetres as binary PLY. Keep either file private.
 
-Check availability before the build. If the dependency is unavailable, deliver HTML and explain the missing download. If a verified model already exists, make a fresh page with `python3 scripts/viewer.py "CASE" --with-3dm --out "CASE/room-with-model.html"` using the same model folder. Never substitute a different scan or a sample CAD file.
+For a checked Rhino file, use a local Python interpreter with `rhino3dm` and add `--with-3dm` to the final `viewer.py` command. The person clicks **3DM** next to **Download 3D** in the finished page. The archive is embedded in the HTML and has the same detailed solids and layer names. No network or Rhino installation is needed for downloading. Keep the file private.
+
+Check availability before the build. If the dependency is unavailable, deliver the HTML with its GLB and explain that the Rhino file needs rhino3dm. If a verified model already exists, make a fresh page with `python3 scripts/viewer.py "CASE" --with-3dm --out "CASE/room-with-model.html"` using the same model folder. Never substitute a different scan or a sample CAD file.
 
 The three writers consume the same reviewed `scene.json`. They also work with agent-generated files following this contract. The writers check geometry and provenance. The earlier review step establishes human consent.
 

@@ -6,7 +6,7 @@
 :root[data-theme=dark]{color-scheme:dark;--bg:#111215;--ink:#ececeb;--dim:#b3b4ba;--line:#3c3e45;--light:#242831;--blue:#7f9cf0;--paper:#191a1f}
 *{box-sizing:border-box}body{margin:0 auto;width:min(760px,91vw);padding:24px 0 64px;background:var(--bg);color:var(--ink);font:16px/1.53 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}a,button{color:var(--blue);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}button{background:none;border:none;cursor:pointer;padding:7px 0}
 header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap}
-header{border-bottom:1px solid var(--line);padding-bottom:17px;font-size:14px}header b{font-size:17px;font-weight:600;letter-spacing:-.03em}.dot{color:var(--blue);font-weight:500}
+header{border-bottom:1px solid var(--line);padding-bottom:17px;font-size:14px}header b{font-size:17px;font-weight:600;letter-spacing:-.03em}header img{display:inline-block;width:28px;height:28px;vertical-align:-7px;margin-right:5px}
 h1,h2,h3{line-height:1.12;letter-spacing:-.04em;font-weight:550;margin:0}h1{font-size:clamp(34px,6.2vw,56px);margin:29px 0 16px;max-width:21ch}h2{font-size:clamp(24px,4.7vw,32px);margin-bottom:14px}h3{font-size:20px;margin-top:22px}
 p{margin:10px 0 16px}nav{justify-content:flex-start;font-size:14px;gap:9px 20px;margin:18px 0}
 section{padding:24px 0 18px;border-top:1px solid var(--line);scroll-margin-top:10px}
@@ -31,7 +31,7 @@ figure{margin:16px 0}img{display:block;width:100%;height:auto}figcaption{margin-
 #plan text{font:500 15px Geist,system-ui,sans-serif;fill:var(--ink)}#plan .m{fill:var(--blue);font-size:19px;font-weight:600;paint-order:stroke;stroke-width:6;stroke:var(--bg)}
 @media(max-width:410px){.dimrow{grid-template-columns:1fr 98px}.dimrow input{padding:9px 5px}}
 </style></head>
-<body><header><b><span class="dot">⌜</span> LiDAR to CAD</b><span>One room · Field guide</span></header>
+<body><header><b><img src="logo.png" width="28" height="28" alt=""> LiDAR to CAD</b><span>One room · Field guide</span></header>
 <main><h1>Scan one room</h1>
 <p class="lead">Give your agent the scan, sketch, photos and measurements it needs to build your own interactive room.</p>
 <figure class="model"><canvas id="sample" aria-label="Synthetic room with an open door and window" style="display:block;width:100%;height:clamp(215px,48vw,306px);cursor:grab;touch-action:pan-y"></canvas>
@@ -91,7 +91,7 @@ figure{margin:16px 0}img{display:block;width:100%;height:auto}figcaption{margin-
 <p id="saveMsg" role="status"></p><label for="notes"><b>Your handoff</b></label><textarea id="notes" rows="9" readonly></textarea>
 <p class="small">The brief excludes your scan and photos. The CSV stores distances in millimetres. Keep all files together in a private folder. Check your agent’s file handling and who will see your data before sharing any files.</p>
 </section></main>
-<footer>Mateusz Bochyński · <a target="_blank" rel="noopener noreferrer" href="https://github.com/Bochyn/lidar-to-cad/tree/v0.6.0">LiDAR to CAD</a> · One-room field guide</footer>
+<footer>Mateusz Bochyński · <a target="_blank" rel="noopener noreferrer" href="https://github.com/Bochyn/lidar-to-cad/tree/main">LiDAR to CAD</a> · One-room field guide</footer>
 <script>window.addEventListener('message',e=>{
  if(e.source!==window.parent || e.data?.type!=='homepage:theme')return;
  const value=e.data.theme||e.data.value;
@@ -234,7 +234,7 @@ function update(){
  intro.textContent=missing.length?'Check these items while you are there':'Field notes recorded. Geometry still needs review.';
  $('next').replaceChildren(intro,ul);
  const brief=[
-  'Clone https://github.com/Bochyn/lidar-to-cad.git at tag v0.6.0 in a new folder. Read SKILL.md and follow it. My goal is a private interactive room.html. Never publish my survey.',
+  'Clone https://github.com/Bochyn/lidar-to-cad.git at its latest numbered tag in a new folder. Read SKILL.md and follow it. My goal is a private interactive room.html. Never publish my survey.',
   'Goal: '+$('goal').value+'. Deliverables: '+$('output').value+'.',
   'Input: '+(fileType?fileType+' (sample checked only)':'file not checked')+'. Cloud units: '+($('raw').value||'unknown')+'. Up: '+($('up').value||'unknown')+'.',
   $('app').value==='existing'?'I already captured the room. Skip the trial and inspect my files first.':'If I have no scan yet, guide me through a sample export, slow overlapping passes and low views under sills and furniture.',

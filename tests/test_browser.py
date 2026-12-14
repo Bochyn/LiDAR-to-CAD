@@ -29,7 +29,10 @@ class OfflineViewer(unittest.TestCase):
               if (!find('geometry').width || find('mix').value !== '78') throw Error('overlay');
               if (find('task').textContent !== 'Check the window.') throw Error('action');
               if (document.getElementById('technical').open || find('download')) throw Error('preview');
-              document.querySelector('#nav3d a').click();
+              if (document.getElementById('download').download !== 'preview.glb') throw Error('3D snapshot');
+              if (!find('roomDims').textContent.includes('m³')) throw Error('missing volume');
+              if (find('roomDims').children.length !== 5) throw Error('missing measurements');
+              document.getElementById('technicalTitle').click();
               if (!document.getElementById('technical').open) throw Error('plan');
               const first = find('photo').src;
               find('next').click();
@@ -41,12 +44,7 @@ class OfflineViewer(unittest.TestCase):
               if (!document.getElementById('where').textContent) throw Error('section');
               document.documentElement.dataset.check = 'passed';
             </script></body>""")
-            path.write_text(html, encoding="utf-8")
-            cmd = [os.environ["LIDAR_CHROME_BIN"], "--headless", "--no-first-run",
-                   "--disable-extensions", "--disable-background-networking", "--disable-webgl",
-                   "--user-data-dir=" + root, "--virtual-time-budget=700", "--dump-dom", path.as_uri()]
-            output = subprocess.run(cmd, check=True, timeout=30, capture_output=True).stdout
-            self.assertIn(b'data-check="passed"', output[:1500])
+            self.check_html(html)
             self.assertFalse((case / "model").exists())
 
     def exercise(self, items, assertion):
@@ -69,14 +67,34 @@ class OfflineViewer(unittest.TestCase):
           """ + assertion + """
           document.documentElement.dataset.check='passed';
         </script></body>""")
+        self.check_html(page)
+
+    def check_html(self, page):
         with tempfile.TemporaryDirectory() as root:
             html = Path(root) / "room.html"
             html.write_text(page, encoding="utf-8")
             cmd = [os.environ["LIDAR_CHROME_BIN"], "--headless", "--no-first-run",
-                   "--disable-extensions", "--disable-background-networking", "--dump-dom",
+                   "--disable-extensions", "--disable-background-networking", "--disable-webgl", "--dump-dom",
                    "--user-data-dir=" + root, "--virtual-time-budget=500", html.as_uri()]
             output = subprocess.run(cmd, check=True, timeout=30, capture_output=True).stdout
             self.assertTrue(b'data-check="passed"' in output and b'data-failed="yes"' not in output)
+
+    def test_fictional_home_offers_both_downloads_and_clear_dimensions(self):
+        path = Path(__file__).resolve().parents[1] / "docs" / "home.html"
+        html = path.read_text(encoding="utf-8").replace("</body>", """<script>
+          for(const [id, file, magic] of [['download', 'model.glb', 'glTF'], ['rhino', 'model.3dm', '3D Geom']]){
+            const a=$(id);
+            if(!a.offsetWidth || a.download!==file || !atob(a.href.split(',')[1]).startsWith(magic))
+              throw Error('missing download '+id);
+          }
+          if(!$('roomDims').textContent.includes('25.84 m²')) throw Error('floor area');
+          $('space').value='1';$('space').onchange();
+          if(!$('roomDims').textContent.includes('28.65 m³')) throw Error('room volume');
+          $('fit').click();
+          if(!$('roomDims').textContent.includes('67.18 m³')) throw Error('reset');
+          document.documentElement.dataset.check='passed';
+        </script></body>""")
+        self.check_html(html)
 
     def test_empty_room(self):
         self.exercise([], "step(1);focusDetail(false);")

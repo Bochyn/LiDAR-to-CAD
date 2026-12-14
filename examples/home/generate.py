@@ -29,8 +29,8 @@ def example(folder):
         ("PartitionHead", 3900, 650, 2100, 4000, 1550, 2600),
         ("PartitionB", 3900, 1550, 0, 4000, 3800, 2600),
     ]
-    spaces = [dict(name="Living room", rect_mm=[0, 0, 3900, 3800]),
-              dict(name="Study", rect_mm=[4000, 0, 6900, 3800])]
+    spaces = [dict(name="Living room", rect_mm=[0, 0, 3900, 3800], clear_z_mm=[0, 2600]),
+              dict(name="Study", rect_mm=[4000, 0, 6900, 3800], clear_z_mm=[0, 2600])]
     layout = [dict(id=name, layer="Slabs" if name == "Floor" else "Walls",
                    min=xyz[:3], max=xyz[3:], status="assumed", evidence="Fictional example")
               for name, *xyz in blocks]
@@ -58,7 +58,6 @@ def demo(with_3dm=False):
         example(folder)
         data = review.inspect(folder)
         payload, solids = viewer.pack(folder, data, build.room_scene(data))
-        payload["spaces"] = viewer.spaces(data["config"], payload["bounds"])
         if with_3dm:
             viewer.embed_rhino(payload, solids)
         return viewer.render(payload)

@@ -127,6 +127,16 @@ class RoomTool(unittest.TestCase):
             self.run_tool("update", self.case, error=True)
         self.assertFalse((self.case / "model").exists())
 
+    def test_wall_photo_extension_matches_png_signature(self):
+        self.start()
+        source = self.source / "plan.png"
+        self.run_tool("update", self.case, "--wall", "north", "--photo", source)
+        record = json.loads((self.case / "details.json").read_text())["wall_photos"][0]
+        photo = self.case / "photos" / record["file"]
+        self.assertEqual(photo.suffix, ".png")
+        self.assertEqual(photo.read_bytes(), source.read_bytes())
+        self.assertTrue(self.payload()["walls"][0][1].startswith("data:image/png;base64,"))
+
     def test_photo_rejection_and_text_escaping(self):
         self.start()
         bad = self.root / "bad.jpg"

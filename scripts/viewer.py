@@ -253,12 +253,51 @@ def compose(case, document, shell, config, scan, frame=None, volume=None):
     return payload, enriched
 
 
+def dimensions(interior):
+    """Use clear faces in mm. Never round a length before multiplying."""
+    x, y, z, u, v, h = interior
+    width, depth, height = (u-x)/1000, (v-y)/1000, (h-z)/1000
+    return dict(width=width, depth=depth, height=height,
+                area=width*depth, volume=width*depth*height)
+
+
+def portable_model(boxes):
+    """GLB snapshot of the displayed solids. No names, images or private survey notes."""
+    # One shared unit cube. The nodes convert Z-up millimetres to Y-up metres.
+    vertices = [0.5 if i & bit else -0.5 for i in range(8) for bit in (1, 2, 4)]
+    indices = bytes([0,2,1, 1,2,3, 4,5,6, 5,7,6, 0,1,4, 1,5,4,
+                     2,6,3, 3,6,7, 0,4,2, 2,4,6, 1,3,5, 3,7,5])
+    buf = struct.pack("<24f", *vertices) + indices
+    palette = {"Walls": [.79, .84, .91, 1], "Slabs": [.50, .58, .69, 1],
+               "Detail": [.12, .26, .63, 1]}
+    nodes, meshes, materials, layers = [], [], [], []
+    for _, layer, x, y, z, u, v, w in boxes:
+        kind = layer if layer in palette else "Detail"
+        if kind not in layers:
+            layers.append(kind)
+            materials.append(dict(pbrMetallicRoughness=dict(baseColorFactor=palette[kind], metallicFactor=0)))
+            meshes.append(dict(primitives=[dict(attributes={"POSITION": 0}, indices=1, material=len(meshes))]))
+        nodes.append(dict(mesh=layers.index(kind), translation=[(x+u)/2000, (z+w)/2000, -(y+v)/2000],
+                          scale=[(u-x)/1000, (w-z)/1000, (v-y)/1000]))
+    gltf = dict(asset={"version": "2.0"}, scene=0, scenes=[dict(nodes=list(range(len(nodes))))],
+                nodes=nodes, materials=materials, meshes=meshes, buffers=[dict(byteLength=len(buf))],
+                bufferViews=[dict(buffer=0, byteLength=96, target=34962),
+                             dict(buffer=0, byteOffset=96, byteLength=len(indices), target=34963)],
+                accessors=[dict(bufferView=0, componentType=5126, count=8, type="VEC3",
+                                min=[-0.5]*3, max=[0.5]*3),
+                           dict(bufferView=1, componentType=5121, count=len(indices), type="SCALAR")])
+    body = json.dumps(gltf, allow_nan=False, separators=(",", ":")).encode()
+    body += b" " * (-len(body) % 4)
+    header = struct.pack("<4sIII4s", b"glTF", 2, 28+len(body)+len(buf), len(body), b"JSON")
+    return base64.b64encode(header + body + struct.pack("<I4s", len(buf), b"BIN\0") + buf).decode()
+
+
 def spaces(config, bounds):
     """Named camera targets in one shared frame. They never add or move geometry."""
     zones = config.get("spaces", [])
     if not isinstance(zones, list):
         raise ValueError("Use a list of spaces")
-    result, names = [], set()
+    result, names, interiors = [], set(), []
     for zone in zones:
         if not isinstance(zone, dict):
             raise ValueError("Use a name and a rect_mm for each space")
@@ -269,7 +308,25 @@ def spaces(config, bounds):
                      bounds[1]-100 <= y0 < y1 <= bounds[4]+100)):
             raise ValueError("Give each space a unique short name and a rectangle inside the scan")
         names.add(name.casefold())
-        result.append(dict(name=name, rect_mm=[x0, y0, x1, y1]))
+        target = dict(name=name, rect_mm=[x0, y0, x1, y1])
+        # Ordinary rectangles only move the camera. Explicit floor and ceiling faces
+        # opt a traced rectangular room into the area and volume calculations.
+        if "clear_z_mm" in zone:
+            z0, z1 = cloud.finite(zone["clear_z_mm"], 2)
+            inside = [x0, y0, z0, x1, y1, z1]
+            if ("layout" not in config or not z0 < z1 or
+                    any(inside[k] < bounds[k] or inside[k+3] > bounds[k+3] for k in range(3))):
+                raise ValueError("Keep clear room faces inside the traced layout")
+            for part in config["layout"]:
+                if all(min(inside[k+3], part["max"][k]) - max(inside[k], part["min"][k]) > 1e-6
+                       for k in range(3)):
+                    raise ValueError("Clear room faces intersect a wall or slab")
+            if any(min(u, x1) > max(x, x0) and min(v, y1) > max(y, y0)
+                   for x, y, u, v in interiors):
+                raise ValueError("Clear room rectangles must not overlap")
+            interiors.append(target["rect_mm"])
+            target["dimensions"] = dimensions(inside)
+        result.append(target)
     return result
 
 
@@ -285,6 +342,7 @@ def render(payload):
         template = ('<template id="room-template"><style>' + css + '</style><div class="viewer">'
                     + body + '</div></template><script>(()=>{' + script.split("</script>", 1)[0]
                     + '})();</script>')
+    template = template.replace("__LOGO__", review.logo_uri())
     return template.replace("__ROOM_DATA__", data.replace("<", r"\u003c"))
 
 
@@ -297,6 +355,20 @@ def pack(case, data, shell, volume=None):
     if volume:
         doc = {"title": "Room preview", "items": [], **doc}
     payload, solids = compose(case, doc, shell, data["config"], review.inputs(case)[1], frame, volume)
+    payload["glb"] = portable_model(payload["boxes"])
+    payload["spaces"] = zones = spaces(data["config"], payload["bounds"])
+    if frame:
+        payload["dimensions"] = dimensions(frame)
+    elif zones and all("dimensions" in zone for zone in zones):
+        # Overall spans can include partitions. Sum only clear interiors for quantities.
+        rects = [zone["rect_mm"] for zone in zones]
+        heights = {zone["dimensions"]["height"] for zone in zones}
+        sizes = {key: sum(zone["dimensions"][key] for zone in zones) for key in ("area", "volume")}
+        for i, key in enumerate(("width", "depth")):
+            sizes[key] = (max(r[i+2] for r in rects) - min(r[i] for r in rects)) / 1000
+        if len(heights) == 1:
+            sizes["height"] = heights.pop()
+        payload.update(dimensions=sizes, combined=True)
     payload["unscaled"] = not (data.get("scale") or {}).get("check_count")
     if room:
         worst = max((data["sections"][room[k]] for k in "xyz"), key=lambda s:s["mad_mm"])
@@ -324,10 +396,9 @@ def preview(case, data, sample):
         items, photos, _ = inventory(case, doc, bounds)
         payload = dict(title="Scan preview", items=items, photos=photos, bounds=bounds,
                        frame=bounds, boxes=[], unscaled=True, **volume)
+        payload["spaces"] = spaces(data["config"], payload["bounds"])
     payload["iteration"] = data["iteration"]
     payload["lang"] = data["iteration"]["lang"]
-    payload["spaces"] = spaces(data["config"], payload["bounds"])
-    payload["home"] = bool(data["config"].get("home") or payload["spaces"])
     payload["walls"] = []
     doc = scene.read_record(case / "details.json") if (case / "details.json").exists() else {}
     budget = 60_000_000 - sum(len(uri.split(",")[1]) * 3 // 4 for uri in payload["photos"])
@@ -385,8 +456,6 @@ def create(case, out, model=None, scene_out=None, *, with_3dm=False):
         last = scene.read_record(report)
         if last.get("review_id") == data["review_id"] and last.get("iteration", {}).get("lang") == "pl":
             payload["lang"] = "pl"
-    if data["config"].get("spaces"):
-        payload["spaces"] = spaces(data["config"], payload["bounds"])
     if review.inventory_id(case) != data["inventory_id"]:
         raise ValueError("Inventory changed during packing. Retry.")
     if receipt.get("inventory_id") != data["inventory_id"]:

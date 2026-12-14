@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<title>3D review · LiDAR to CAD</title>
+<title>Your scan in 3D · LiDAR to CAD</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#13161a;--sub:#505865;--line:#c8cbd0;--blue:#173796;--warn:#984020}
@@ -14,7 +14,7 @@ header,.row,.toolbar,.actions,.inline{display:flex;align-items:center;gap:14px;f
 header,.row,.toolbar{justify-content:space-between}
 header{height:68px;border-bottom:1px solid var(--line);font-size:14px}
 header .inline{gap:9px;font-size:16px;letter-spacing:-.03em}
-header svg{color:var(--blue)}
+#download{color:var(--blue);font-weight:550;text-decoration:none}#download:hover{text-decoration:underline;text-underline-offset:4px}
 small,.muted{color:var(--sub);font-size:13px}
 h1,h2,p{margin:0}
 h1{font-size:clamp(29px,3vw,46px);font-weight:500;line-height:1.12;letter-spacing:-.047em;margin:28px 0 6px}
@@ -76,8 +76,7 @@ summary{cursor:pointer;color:var(--blue);font-weight:550;padding:4px 0}
 #saveMsg{font-size:14px;color:var(--blue);margin-top:10px}
 @media(max-width:900px){.layout{grid-template-columns:1fr;gap:20px}#left{position:static}header{height:auto;padding:14px 0}.side{padding:0}#picks{grid-template-columns:1fr}#picks canvas{max-height:300px;object-fit:fill}#key{gap:10px}.toolbar{gap:6px}main{width:92%}.controls{gap:6px}.inline{gap:9px}#key{font-size:12px}#zoom{gap:2px}h1{margin-top:18px}}
 #studio{display:block;width:100%}
-#nav3d{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px}
-#nav3d a,#return3d{color:var(--blue);text-decoration:underline;text-underline-offset:4px}
+#return3d{color:var(--blue);text-decoration:underline;text-underline-offset:4px}
 #technical,#decision{border-top:1px solid var(--line);padding:10px 0;scroll-margin-top:12px}
 #technical>summary,#decision>summary{font-size:16px;line-height:32px}
 #checks{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:12px;flex-wrap:wrap}
@@ -85,17 +84,15 @@ summary{cursor:pointer;color:var(--blue);font-weight:550;padding:4px 0}
 #decision p{margin-block:5px}
 #decision textarea{font-size:16px}
 #decision #blocked{color:var(--warn)}
-#nav3d{gap:20px}
-@media(max-width:500px){#nav3d{gap:14px}header .inline{font-size:15px}}
-@media(max-width:750px){header{flex-wrap:wrap;gap:4px}#nav3d{font-size:13px;gap:12px}#meta{font-size:12px}}
+@media(max-width:500px){header .inline{font-size:15px;gap:7px}header img{height:25px;width:25px}#download{font-size:13px}}
 </style>
 </head>
 <body>
 <main>
-<header><div class="inline"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 9V2h7M17 2h7v7M24 17v7h-7M9 24H2v-7M7 16V9l6-3 6 3v7l-6 4zM7 9l6 4 6-4m-6 4v7"/></svg><b>LiDAR to CAD</b></div><small id="meta"></small></header>
-<div id="studio" role="region" aria-label="Interactive 3D review"></div>
+<header><div class="inline"><img width="30" height="30" src="__LOGO__" alt=""><b>LiDAR to CAD</b></div></header>
+<div id="studio" role="region" aria-label="3D preview"></div>
 __ROOM_FRAME__
-<details id="technical"><summary id="technicalTitle">Plan and measurement details</summary>
+<details id="technical"><summary id="technicalTitle">Plan and measurements</summary>
 <div id="checks"><a href="#top" id="return3d">↑ Back to 3D</a></div>
 <h1 id="title">Check the alignment</h1>
 <p id="intro">Check the door swing, room corners and at least one feature away from the alignment line.</p>
@@ -155,15 +152,15 @@ __ROOM_FRAME__
 <section id="requests" hidden><h2>Survey scope</h2><p id="requested"></p><p id="caution" class="muted"></p></section>
 <section id="recipe" hidden><h2>Proposed geometry</h2><p id="recipeText" class="muted"></p></section>
  </div></div></details>
-<details id="decision"><summary id="decisionTitle">Suggest a change or confirm the layout</summary>
+<details id="decision"><summary id="decisionTitle">Confirm or correct the layout</summary>
 <section>
-<p id="oneStep">You can tell your agent what to change in the chat. Confirm only when you recognise your home.</p>
+<p id="oneStep">Confirm the layout for the final model. You can also describe changes in chat.</p>
 <p id="blocked" hidden></p>
 <label class="check"><input type="checkbox" id="orientation"><span id="direction">I checked the orientation, room identities and openings against the scan.</span></label>
 <label class="check"><input type="checkbox" id="units"><span id="sizeCheck">I checked the measurements and understand which sizes are still estimates.</span></label>
 <textarea id="notes" rows="2" aria-label="Review notes" placeholder="Describe a mismatch or a limitation to keep in the model."></textarea>
-<div class="actions"><button id="approve" disabled>Confirm and download</button><button id="revise">Save corrections</button></div>
-<p class="muted" id="saveMsg" role="status">Drop the downloaded file into your chat so the agent can continue.</p>
+<div class="actions"><button id="approve" disabled>Save confirmation</button><button id="revise">Save corrections</button></div>
+<p class="muted" id="saveMsg" role="status">Send the saved file to your agent.</p>
 </section>
 </details></main>
 <script type="application/json" id="data">__SURVEY_DATA__</script>
@@ -175,14 +172,14 @@ const pl=data.iteration.lang==='pl', say=(en,polish)=>pl?polish:en;
 if(pl){
  document.documentElement.lang='pl';
  document.title='Twój skan 3D · LiDAR to CAD';
- const labels={technicalTitle:'Rzut i szczegóły pomiarów',return3d:'↑ Wróć do 3D',title:'Sprawdź dopasowanie',
+ const labels={technicalTitle:'Rzut i pomiary',return3d:'↑ Wróć do 3D',title:'Sprawdź dopasowanie',
   intro:'Porównaj wejście, narożniki i miejsca, w których widać drzwi lub okna.',
-  decisionTitle:'Zgłoś poprawkę lub potwierdź układ',
-  oneStep:'Poprawkę możesz też opisać w rozmowie. Potwierdź układ dopiero wtedy, gdy zgadza się z Twoim mieszkaniem.',
+  decisionTitle:'Potwierdź lub popraw układ',
+  oneStep:'Potwierdź układ, aby przygotować końcowy model. Zmiany możesz opisać w rozmowie.',
   direction:'Układ pomieszczeń, wejście i otwory zgadzają się z moim skanem.',
   sizeCheck:'Widzę, które wymiary są sprawdzone, a które pozostają przybliżone.',
-  approve:'Potwierdź i pobierz plik',revise:'Zapisz uwagi',
-  saveMsg:'Przeciągnij pobrany plik do rozmowy, żeby agent mógł kontynuować.',
+  approve:'Zapisz potwierdzenie',revise:'Zapisz uwagi',
+  saveMsg:'Wyślij zapisany plik w rozmowie.',
   compare:'Nakładka',edit:'Dopasuj punkty',reset:'Całość',pk:'Rzut',mapTitle:'Pokrycie powierzchni',
   undo:'Cofnij',clear:'Wyczyść',evidenceTitle:'Dane i ograniczenia'};
  for(const [id,label] of Object.entries(labels))if($(id))$(id).textContent=label;
@@ -199,15 +196,6 @@ for(const [x,y] of points){
   box[0]=Math.min(box[0],x);box[2]=Math.max(box[2],x);
   box[1]=Math.min(box[1],y);box[3]=Math.max(box[3],y);
 }
-$('meta').textContent=(data.synthetic?say('Fictional example','Przykład fikcyjny'):say('Local review','Wersja lokalna'))+'  /  '+data.review_id.slice(0,10);
-const nav=document.createElement('div'),jump=document.createElement('a');
-nav.id='nav3d';jump.href='#technical';jump.textContent=say('Plan & checks ↓','Pomiary ↓');
-const decisionLink=document.createElement('a');decisionLink.href='#decision';
-decisionLink.textContent=say('Finish ↓','Zakończ ↓');
-jump.onclick=()=>{$('technical').open=true};
-decisionLink.onclick=()=>{$('decision').open=true};
-document.querySelector('header').append(nav);nav.append(jump,decisionLink);
-$('checks').append($('meta'));
 $('technical').ontoggle=()=>{if($('technical').open){drawMap();redraw()}};
 if(location.hash==='#technical'||location.hash==='#checks')$('technical').open=true;
 if(location.hash==='#decision')$('decision').open=true;
@@ -604,8 +592,8 @@ function refresh(changed=false){
  }
  ready=!reason;
  $('blocked').hidden=ready;
- $('blocked').textContent=ready?'':say('Open Plan & checks and resolve the highlighted issue first.',
-    'Najpierw otwórz Pomiary i pokaż agentowi zaznaczony problem.');
+ $('blocked').textContent=ready?'':say('Open “','Otwórz „')+$('technicalTitle').textContent+
+    say('” and show your agent the highlighted issue.', '” i pokaż agentowi zaznaczony problem.');
  $('orientation').disabled=$('units').disabled=!ready;
  $('status').className=reason?'warn':'';
  $('status').textContent=reason||(hasPlan?'Largest landmark offset '+num(worst)+' mm. Drag to pan or zoom to inspect.':'No plan supplied. Confirm scan orientation only.');

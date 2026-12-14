@@ -23,21 +23,20 @@ header,.bar,footer,.mix,.tools{justify-content:space-between}
 header,.bar,.tools,footer,dt,dd,.mix{font-size:14px}
 header,footer,.tools,p,.mix,dt,.muted{color:var(--dim)}
 b{color:var(--ink)}
-header svg{vertical-align:-5px;margin-right:6px;color:var(--blue)}
-header{padding-bottom:12px}
+header b{font-size:16px;letter-spacing:-.03em;display:flex;align-items:center;gap:9px}
+header{padding-bottom:12px;border-bottom:1px solid var(--line)}
 header,header .group{flex-wrap:wrap;gap:8px 18px}
-#download{color:var(--blue);font-weight:550;text-underline-offset:4px}
+header a{color:var(--blue);font-weight:550;text-decoration:none}header a:hover{text-decoration:underline;text-underline-offset:4px}
 #spaceRow{display:flex;align-items:center;gap:12px;padding:8px 0;color:var(--dim);font-size:14px}
 #space{min-width:0;max-width:70%;color:var(--blue);font-weight:550}
 header button{min-height:30px}
-nav{border-block:1px solid var(--line);justify-content:space-between;gap:8px;min-height:68px}
+nav{border-bottom:1px solid var(--line);justify-content:space-between;gap:8px;min-height:68px}
 .arrow{font-size:28px;width:50px;min-height:54px}
 #choose{color:var(--ink);font-size:clamp(16px,2vw,22px);font-weight:550;letter-spacing:-.03em;max-width:100%;text-align:center;text-overflow:ellipsis}
 option{background:var(--bg);color:var(--ink)}
 #choose option{font-size:16px}
 #place{display:flex;align-items:center;justify-content:center;min-width:0;gap:18px;flex:1}
-.mono,dd,#count,#meta,#badges span{font:13px/1.4 'Geist Mono',ui-monospace,Menlo,Consolas,monospace}
-#count{min-width:max-content;color:var(--blue)}
+.mono,dd,#meta{font:13px/1.4 'Geist Mono',ui-monospace,Menlo,Consolas,monospace}
 main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(295px,1fr);gap:clamp(24px,4.2vw,68px);align-items:start}
 .tools{height:60px;gap:8px}
 .tools button{color:var(--dim);font-weight:500;white-space:nowrap;position:relative}
@@ -80,31 +79,57 @@ dl{margin:0}dl div{display:flex;justify-content:space-between;border-top:1px sol
 #badges{display:flex;flex-wrap:wrap;gap:0 23px}
 #badges button{min-height:36px;font-size:15px;color:var(--dim);text-align:left}
 #badges button[aria-current=true]{color:var(--blue);text-decoration:underline;text-underline-offset:6px}
-#badges span{margin-right:6px;color:var(--blue)}
 footer{margin-top:22px;border-top:1px solid var(--line);padding-top:13px;font-size:13px}
 @media(max-width:790px){
  body{width:92%;padding-top:9px}main{display:block}header{font-size:13px;padding-bottom:7px}.group{gap:13px}
  #stage{height:clamp(250px,69vw,410px)}.tools{height:47px;font-size:13px}
  .zoom{gap:0}.zoom button{min-width:30px}.arrow{width:36px;min-height:44px}
- nav{min-height:55px;gap:0}#place{gap:6px}#count{font-size:11px}#choose{min-width:0;font-size:15px}
+ nav{min-height:55px;gap:0}#place{gap:6px}#choose{min-width:0;font-size:15px}
  #image{aspect-ratio:1.5;max-height:405px}#meta{margin-top:10px}#inventory{margin-top:15px}
  .mix{font-size:12px;padding-top:1px}.caption{font-size:11px;margin:0}
  footer{display:block}footer span{display:block;margin-bottom:5px}
 }
-@media(max-width:410px){.group{gap:10px}.tools{font-size:12px}#fit{font-size:12px}.arrow{width:30px}#count{display:none}.zoom button{min-width:28px}#badges{gap:0 15px}}
+@media(max-width:410px){.group{gap:10px}.tools{font-size:12px}#fit{font-size:12px}.arrow{width:30px}.zoom button{min-width:28px}#badges{gap:0 15px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 body.review{width:100%;max-width:none;padding:0;overflow:hidden}
 .review header,.review footer,.review #outstanding{display:none}
 .review nav{border-top:0}
 .review #stage{height:clamp(360px,43vw,640px)}
-.review #evidence{padding-top:15px}
-#work{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
-#revision{color:var(--blue);font:500 13px ui-monospace,Menlo,monospace}
-#task{font-size:clamp(19px,1.65vw,24px);font-weight:550;line-height:1.24;letter-spacing:-.03em;color:var(--ink);margin:10px 0}
+
+#work{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+#overview{margin-top:24px}
+#overviewTitle{font-size:19px;font-weight:550;letter-spacing:-.03em;margin:0 0 12px}
+#roomDims div{padding:9px 0}
+#roomDims dd{font:500 16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#roomDims .total dt,#roomDims .total dd{color:var(--ink);font-weight:550}
+#overview.below{margin-top:16px}
+.below #overviewTitle{font-size:16px;margin-bottom:6px}
+.below #roomDims{display:flex;flex-wrap:wrap;border-top:1px solid var(--line);column-gap:clamp(12px,3vw,46px)}
+.below #roomDims div{display:block;border:0}
+#overview[hidden]+#work{border:0;margin:0}
+#scaleNote{font-size:14px;margin:6px 0;color:var(--dim)}
+#overview.below #scaleNote{margin:0}
+#evidence #task{font-size:clamp(18px,1.58vw,23px);line-height:1.24}
+#work p:empty{display:none}
+@media(max-width:790px){
+ #overview{margin-top:12px}
+ #overviewTitle{font-size:17px;margin:0 0 6px}
+ #roomDims div{padding:6px 0}
+ .below #roomDims{display:block}
+ .below #roomDims div{display:flex;border-top:1px solid var(--line)}
+ .below #roomDims div:first-child{border:0}
+}
+@media(max-width:465px){
+ header img{width:24px;height:24px}header .group{gap:10px}header b{font-size:14px;gap:6px}
+ header{gap:6px;font-size:12px}
+ header a{padding:9px 0}
+ #modes{gap:9px}.zoom button{min-width:24px}
+}
+@media(max-width:380px){.tools{height:auto;flex-wrap:wrap;gap:0}.zoom{margin-left:auto}}
+#task{font-weight:550;letter-spacing:-.03em;color:var(--ink);margin:10px 0}
 #delta,#gaps{font-size:14px;line-height:1.42}
 #warn{color:#8e411e;font-size:14px}
 #task,#delta,#gaps,#warn{text-wrap:pretty}
-#evidence #task{font-size:clamp(20px,1.9vw,28px);line-height:1.2}
 #work #delta{font-size:15px}
 .review #dims dd{font:500 15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .review #meta{margin-bottom:10px}
@@ -119,35 +144,40 @@ body.review{width:100%;max-width:none;padding:0;overflow:hidden}
 .review #image{aspect-ratio:1.65}
 .review #modes{gap:clamp(10px,1.5vw,20px)}
 .review #stage canvas{background:none}
-@media(max-width:790px){.review #stage{height:clamp(260px,86vw,410px)}.review #evidence{padding-top:12px}}
+.review .caption{margin-bottom:13px}
+@media(max-width:790px){.review #stage{height:clamp(260px,86vw,410px)}}
 @media(max-width:465px){.review #modes{gap:9px}.review #fit{font-size:12px}.review .tools{font-size:12px}.review .zoom button{min-width:24px}}
 @media(max-width:355px){.review .tools{height:auto;flex-wrap:wrap;gap:0}.review .zoom{margin-left:auto}}
 </style></head>
 <body>
 <noscript>Open this file in a browser with JavaScript enabled. The model and photos are embedded.</noscript>
-<header><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/><path d="m6 9 6-3 6 3v6l-6 3-6-3zM6 9l6 3 6-3m-6 3v6"/></svg><span id="title"></span></b><div class="group"><span id="source"></span><button id="theme" aria-label="Switch color theme">◐</button></div></header>
+<header><b><img width="30" height="30" src="__LOGO__" alt="">LiDAR to CAD</b><div class="group"><button id="theme" aria-label="Switch color theme">◐</button></div></header>
 <p id="outstanding" role="status" hidden></p>
 <label id="spaceRow" hidden><span id="spaceLabel">Explore</span><select id="space"></select></label>
 <nav aria-label="Details">
 <button class="arrow" id="prev" aria-label="Previous detail">←</button>
-<div id="place"><span id="count"></span><select id="choose" aria-label="Choose a detail"></select></div>
+<div id="place"><select id="choose" aria-label="Choose a detail"></select></div>
 <button class="arrow" id="next" aria-label="Next detail">→</button>
 </nav>
 <main>
 <section aria-label="Explore the room">
 <div class="tools"><div class="group" id="modes">
-<button id="plan">Plan</button><button id="model">Model</button><button id="overlay" hidden>Overlay</button><button id="scan">Point cloud</button>
+<button id="plan">Plan</button><button id="model">Model</button><button id="overlay">Overlay</button><button id="scan">Point cloud</button>
 </div><div class="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit room</button><button id="plus" aria-label="Zoom in">+</button></div></div>
 <div id="stage"><canvas id="geometry" aria-label="Room model. Drag to rotate."></canvas><canvas id="points" aria-label="LiDAR points"></canvas><span id="pick" hidden></span></div>
 <div class="mix"><span>Model</span><input id="mix" aria-label="Blend from model to point cloud" type="range" min="0" max="100" value="0"><span id="cloudLabel">Point cloud</span></div>
-<div class="caption"><span id="hint">Drag to orbit · Select a marker</span><span id="sample"></span></div>
+<div class="caption"><span id="hint">Drag to orbit · Select a marker</span></div>
 <p id="reading" class="mono" role="status" hidden></p>
 </section>
 <section id="evidence" aria-label="Evidence">
+<div id="overview" hidden>
+<h2 id="overviewTitle"></h2><dl id="roomDims"></dl>
+<p id="scaleNote" hidden></p>
+</div>
 <div id="work" hidden>
-<div id="revision"></div><p id="task"></p><p id="delta"></p>
+<p id="task"></p><p id="delta"></p>
 <p id="warn"></p><p id="gaps"></p>
-<div class="bar"><button id="look"></button><button id="feedback">Request a change ↓</button></div>
+<div class="bar"><button id="look"></button><button id="feedback">Suggest a change</button></div>
 <div id="wallView" hidden>
 <img id="wallImage" alt="">
 <div class="bar"><button id="wallPrev" aria-label="Previous wall photo">←</button><button id="wallCaption"></button><button id="wallNext" aria-label="Next wall photo">→</button></div>
@@ -161,7 +191,7 @@ body.review{width:100%;max-width:none;padding:0;overflow:hidden}
 <section id="inventory" aria-label="Inventory">
 <label><span id="show">Show</span><select id="filter" aria-label="Filter by kind"></select></label>
 <div id="badges"></div></section>
-<footer><span id="foot"></span><span>LiDAR to CAD · Mateusz Bochyński</span></footer>
+<footer><span id="foot"></span></footer>
 <script type="application/json" id="payload">__ROOM_DATA__</script>
 <script>
 'use strict';
@@ -177,7 +207,7 @@ const pl=data.lang==='pl', say=(en,polish)=>pl?polish:en;
 if(pl){
   document.documentElement.lang='pl';
   const labels={plan:'Rzut',overlay:'Nakładka',scan:'Chmura',cloudLabel:'Chmura',fit:'Całość',
-    wide:'Cały kadr',crop:'Zbliżenie',show:'Pokaż',absent:'Brakuje zdjęcia',feedback:'Zgłoś poprawkę ↓',
+    wide:'Cały kadr',crop:'Zbliżenie',show:'Pokaż',absent:'Brakuje zdjęcia',feedback:'Zgłoś poprawkę',
     spaceLabel:'Widok'};
   for(const [id,label] of Object.entries(labels))$(id).textContent=label;
   for(const [id,label] of Object.entries({minus:'Oddal',plus:'Przybliż',mix:'Od modelu do skanu',
@@ -186,12 +216,25 @@ if(pl){
     forward:'Następne zdjęcie',theme:'Zmień motyw',wallPrev:'Poprzednia ściana',wallNext:'Następna ściana'}))
     $(id).setAttribute('aria-label',label);
 }
+const download=el('a');
+download.id='download';
+if(data.glb){
+  download.download=preview?'preview.glb':'model.glb';
+  download.href='data:model/gltf-binary;base64,'+data.glb;
+  download.textContent=say('Download 3D ↓','Pobierz 3D ↓');
+  download.title=preview?say('3D preview (.glb)','Podgląd 3D (.glb)'):say('Model (.glb)','Model (.glb)');
+}
+if(preview)document.querySelector('header').append(download);
+else $('theme').before(download);
 if(!preview&&data.download3dm){
-  const link=el('a');
-  link.id='download';link.download='model.3dm';
-  link.href='data:application/octet-stream;base64,'+data.download3dm;
-  link.textContent=say('Download model (.3dm) ↓','Pobierz model (.3dm) ↓');
-  $('source').before(link);
+  const rhino=el('a');
+  rhino.id='rhino';
+  rhino.download='model.3dm';
+  rhino.href='data:application/octet-stream;base64,'+data.download3dm;
+  rhino.textContent='3DM ↓';
+  rhino.setAttribute('aria-label',say('Download Rhino model (.3dm)','Pobierz model Rhino (.3dm)'));
+  rhino.title=rhino.getAttribute('aria-label');
+  $('theme').before(rhino);
 }
 if(preview){
   body.classList.add('review');
@@ -200,21 +243,17 @@ if(preview){
   $('overlay').hidden=bare;
   $('model').hidden=$('mix').parentNode.hidden=bare;
   const info=data.iteration;
-  $('revision').textContent=say('Next step','Następny krok')+'  /  '+String(info.number).padStart(2,'0');
   $('task').textContent=info.ask;
   $('delta').textContent=info.change;
   $('delta').hidden=!info.change;
   let warning='';
-  if(bare)warning=say('You can explore the scan while we check the walls.',
-                      'Możesz obejrzeć skan. Położenie ścian wymaga jeszcze sprawdzenia.');
+  if(bare)warning=say('We still need to locate the walls.', 'Brakuje jeszcze obrysu ścian.');
   else if(info.dimensions==='exceeded'||info.dimensions==='inconclusive'||data.check)
     warning=say('The measurements need another check before you use them.',
                 'Wymiary wymagają ponownego sprawdzenia.');
   else if(info.warning)warning=say('Some parts of the model may be misplaced. Check the plan.',
                                  'Część modelu może być przesunięta. Sprawdź rzut.');
-  if(!bare&&info.dimensions==='unchecked')
-    warning+=(warning?' ':'')+say('Sizes are approximate until we check them with a tape.',
-                                  'Wymiary są orientacyjne do czasu sprawdzenia miarką.');
+
   $('warn').textContent=warning;$('warn').hidden=!warning;
   $('gaps').hidden=!info.missing.length;
   $('gaps').textContent=say('Still to check · ','Do sprawdzenia · ')+info.missing.join(', ');
@@ -238,14 +277,24 @@ window.addEventListener('message',e=>{
   if(e.source===window.parent&&e.data?.type==='homepage:theme')theme(e.data.theme||e.data.value);
 });
 $('theme').onclick=()=>theme(light()?'dark':'light');
-$('title').textContent=data.title;
 if(!preview)document.title=data.title+' · LiDAR to CAD';
-$('source').textContent=data.synthetic?say('Synthetic example','Przykład fikcyjny'):say('Private survey','Prywatny model');
-$('foot').textContent=data.synthetic?say('Fictional room · All reference images are renders.','Przykład fikcyjny. Zdjęcia to wizualizacje.'):
-  say('Contains private images and a sample of the survey. Keep this file local.','Ten plik zawiera prywatne dane i fragment skanu. Zachowaj go dla siebie.');
-$('sample').textContent=preview?say('Working view','Widok roboczy'):fmt(data.count)+say(' points · ',' pkt · ')+(data.colored?'RGB':say('monochrome','bez koloru'));
+$('foot').textContent=data.synthetic?say('Fictional example.','Przykład fikcyjny.'):
+  say('This file contains your scan. Keep it private.','Ten plik zawiera Twój skan. Zachowaj go dla siebie.');
+if(bare){
+  download.download='scan-mm.ply';
+  download.href='#';
+  download.textContent=say('Scan sample ↓','Próbka skanu ↓');
+  download.title=say('Displayed sample in mm (.ply)','Próbka widoczna w podglądzie, w mm (.ply)');
+  download.onclick=()=>{
+    if(download.protocol==='blob:')return;
+    const header=['ply','format binary_little_endian 1.0','comment millimetres',
+      'element vertex '+data.count,'property float x','property float y','property float z',
+      'property uchar red','property uchar green','property uchar blue','end_header',''].join('\n');
+    download.href=URL.createObjectURL(new Blob([header,raw],{type:'application/octet-stream'}));
+  };
+}
 const notices=[];
-if(data.unscaled)notices.push(say('No independent scale check.','Wymiary bez kontroli miarką.'));
+
 if(data.changed)notices.push(say('Details or photos changed after the geometry review. Check the inventory again.','Po sprawdzeniu ścian zmieniły się zdjęcia lub szczegóły. Sprawdź je jeszcze raz.'));
 if(data.check)notices.push(say(data.check,'Sprawdź rozbieżności w pomiarach.'));
 if(data.pending?.length)notices.push(say('Still to locate: ','Do ustalenia · ')+data.pending.join(', ').replace(/ unresolved\)/g,pl?' do sprawdzenia)':' unresolved)')+'.');
@@ -272,6 +321,38 @@ function orientation(it){
   return {north:0,east:-90,south:180,west:90}[side]+29;
 }
 const empty=items.length===0;
+function showDimensions(){
+  const zone=data.spaces?.[$('space').value];
+  const sizes=zone?zone.dimensions:data.dimensions;
+  $('overview').hidden=!sizes;
+  $('roomDims').replaceChildren();
+  if(!sizes)return;
+  const combined=!zone&&data.spaces?.length&&data.combined;
+  $('overviewTitle').textContent=zone?.name||(combined?say('Rooms combined','Suma pomieszczeń'):say('Dimensions','Wymiary'));
+  const labels=say(['Width','Depth','Height','Floor area','Volume'],
+                   ['Szerokość','Długość','Wysokość','Powierzchnia','Objętość']);
+  if(combined){
+    labels[0]=say('Overall width','Szerokość całkowita');
+    labels[1]=say('Overall depth','Długość całkowita');
+  }
+  ['width','depth','height','area','volume'].forEach((key,i)=>{
+    if(sizes[key]==null)return;
+    const row=el('div'),label=el('dt'),measure=el('dd');
+    if(i>2)row.className='total';
+    label.textContent=labels[i];
+    measure.textContent=sizes[key].toLocaleString(pl?'pl-PL':'en-US',
+      {minimumFractionDigits:2,maximumFractionDigits:2})+[' m',' m',' m',' m²',' m³'][i];
+    row.append(label,measure);$('roomDims').append(row);
+  });
+  $('scaleNote').hidden=!!data.synthetic;
+  $('scaleNote').textContent=data.unscaled?say('Estimate. Check with a tape.','Szacunek. Sprawdź miarką.'):
+    say('Estimated from the model.','Wartości przybliżone.');
+}
+if(!empty){
+  $('overview').classList.add('below');
+  $('stage').parentNode.append($('overview'));
+}
+showDimensions();
 const overview={at:mid,photos:[],wall:'north'};
 let view=[orientation(items[0]||overview),preview?33:31,...mid,1];
 const parts=new Map();
@@ -280,7 +361,7 @@ const boxes=data.boxes.map(([id,layer,...b])=>({id,layer,b,item:parts.get(id)}))
 let wallFocus=null;
 function lookAt(name){
   if(bare)return;
-  $('space').value='';
+  $('space').value='';showDimensions();
   resetPick();focus=false;
   wallFocus=name.toLowerCase();
   mode('overlay');
@@ -571,7 +652,7 @@ $('look').onclick=()=>lookAt(data.iteration.wall);
 $('mix').oninput=e=>{cancelAnimationFrame(blendMotion);blend(+e.target.value)};
 let focus=false;
 function aim(){
-  $('space').value='';
+  $('space').value='';showDimensions();
   wallFocus=null;
   const it=items[index]||overview;
   if(!it.at){move([29,31,...mid,1]);return}
@@ -581,7 +662,7 @@ function aim(){
   move([orientation(it),focus?16:31,...(focus?it.at:mid),zoom]);
 }
 function zoomBy(multiplier){
-  if(plan)mode('model');
+  if(plan)mode(bare?'scan':'model');
   focus=true;
   const it=items[index]||overview;
   move([view[0],view[1],...(picked||($('space').value?view.slice(2,5):it.at)||mid),Math.max(1,Math.min(14,view[5]*multiplier))]);
@@ -594,7 +675,7 @@ if(data.spaces?.length){
   $('space').add(new Option(say('Entire home','Całe mieszkanie'),''));
   data.spaces.forEach((s,i)=>$('space').add(new Option(s.name,String(i))));
   $('space').onchange=()=>{
-    const zone=data.spaces[$('space').value];
+    const zone=data.spaces[$('space').value];showDimensions();
     if(!zone){$('fit').click();return}
     resetPick();wallFocus=null;focus=false;
     if(plan)mode(bare?'scan':preview?'overlay':'model');
@@ -602,7 +683,7 @@ if(data.spaces?.length){
     const inRoom=it=>it.at&&x<=it.at[0]&&it.at[0]<=u&&y<=it.at[1]&&it.at[1]<=v;
     const target=subset.find(inRoom);
     if(target)select(target,false);
-    const zoom=Math.min(14,Math.max(1,radius/Math.hypot(u-x,v-y,span[2])));
+    const zoom=Math.min(14,Math.max(1,.9*radius/Math.hypot(u-x,v-y,span[2])));
     move([24,55,(x+u)/2,(y+v)/2,mid[2],zoom]);
   };
 }
@@ -632,7 +713,8 @@ $('geometry').onwheel=e=>{
   e.preventDefault();cancelAnimationFrame(motion);
   const f=Math.max(1,Math.min(14,view[5]*Math.exp(-e.deltaY*.0025)));
   focus=f>1.01;
-  view=[view[0],view[1],...(focus?(picked||items[index]?.at||mid):mid),f];draw();
+  if(!focus){$('space').value='';showDimensions()}
+  view=[view[0],view[1],...(focus?(picked||($('space').value?view.slice(2,5):items[index]?.at)||mid):mid),f];draw();
 };
 
 function positionPhoto(){
@@ -654,7 +736,7 @@ function positionPhoto(){
 function evidence(){
   const it=items[index], shots=it.photos, img=$('photo');
   $('absent').hidden=!!shots.length;
-  $('absent').textContent=it.at?'No photo. Close-up zooms to the 3D location.':'No photo or 3D location yet.';
+  $('absent').textContent=it.at?say('No photo yet.','Brakuje zdjęcia.'):say('No photo or location yet.','Brakuje zdjęcia i lokalizacji.');
   img.hidden=true;
   $('cross').setAttribute('hidden','');
   $('frames').hidden=shots.length<2;
@@ -671,7 +753,7 @@ function evidence(){
 }
 function focusDetail(on){
   closeUp=focus=on;
-  if(plan&&on)mode('model');
+  if(plan&&on)mode(bare?'scan':'model');
   aim();positionPhoto();
   $('wide').setAttribute('aria-pressed',!on);
   $('crop').setAttribute('aria-pressed',on);
@@ -686,13 +768,12 @@ function stepPhoto(d){
 }
 $('back').onclick=()=>stepPhoto(-1);
 $('forward').onclick=()=>stepPhoto(1);
-function caption(it){return it.id+' · '+it.kind+' · '+it.name}
+function caption(it){return it.kind+' · '+it.name}
 function button(it,i,pin){
   const b=el('button'),code=el('span');
   b.setAttribute('aria-label',caption(it));b.title=caption(it);
-  code.textContent=it.id;b.append(code);
-  if(pin)b.className='mark';
-  else b.append(it.kind);
+  if(pin){code.textContent=it.id;b.append(code);b.className='mark'}
+  else b.append(items.some(other=>other!==it&&other.kind===it.kind)?caption(it):it.kind);
   b.onclick=()=>{if(i===index&&pin)focusDetail(true);else select(it)};
   $(pin?'stage':'badges').append(b);
   return b;
@@ -702,9 +783,8 @@ const labels=items.map((it,i)=>button(it,i,false));
 function select(it,animate=true){
   resetPick();index=items.indexOf(it);picture=0;
   $('choose').value=String(index);
-  $('count').textContent=String(subset.indexOf(it)+1).padStart(2,'0')+' / '+String(subset.length).padStart(2,'0');
   const status=pl?{measured:'pomiar',inferred:'ze skanu',assumed:'założenie',unverified:'do sprawdzenia'}[it.status]:it.status;
-  $('meta').textContent=it.id+' · '+status+(!it.at?say(' · not located',' · brak pozycji'):'')+
+  $('meta').textContent=status+(!it.at?say(' · not located',' · brak pozycji'):'')+
     (it.photos.length?' · '+(data.synthetic?say('render','wizualizacja'):say('photo','zdjęcie')):'');
   $('note').textContent=it.note;
   $('dims').replaceChildren();
@@ -756,14 +836,7 @@ blend(preview?(bare?100:78):0);
 if(empty){
   root.querySelector('nav').hidden=$('inventory').hidden=$('frames').hidden=$('image').hidden=true;
   $('evidence').querySelector('.tools').hidden=true;
-  const home=data.home||!!data.spaces?.length;
-  $('meta').textContent=home?say('Overall spans','Wymiary całości'):say('Room dimensions','Wymiary pokoju');
-  $('note').hidden=true;
-  $('meta').hidden=$('dims').hidden=bare;
-  for(const [i,name] of say(['Width','Depth','Height'],['Szerokość','Długość','Wysokość']).entries()){
-    const row=el('div'),label=el('dt'),measure=el('dd');
-    label.textContent=name;measure.textContent=(span[i]/1000).toFixed(2).replace('.',pl?',':'.')+' m';row.append(label,measure);$('dims').append(row);
-  }
+  $('meta').hidden=$('note').hidden=$('dims').hidden=true;
   draw();
 }else filter(false);
 </script>

@@ -61,6 +61,7 @@ class ViewerTests(unittest.TestCase):
             return json.loads(html.split('id="payload">')[1].split('</script>')[0])
 
         published = payload((root / "docs/home.html").read_text(encoding="utf-8"))
+        self.assertTrue(base64.b64decode(published["glb"], validate=True).startswith(b"glTF"))
         cad = base64.b64decode(published.pop("download3dm"), validate=True)
         self.assertEqual(published, payload(generate["demo"]()))
         self.assertTrue(published["synthetic"])
@@ -76,6 +77,56 @@ class ViewerTests(unittest.TestCase):
             path.write_bytes(cad)
             expected = scene.validate_scene(build.room_scene(review.inspect(home)))
             export_rhino.check_model(str(path), expected)
+
+    def test_metrics_use_interior_millimetres_and_not_the_bounding_box(self):
+        metrics = viewer.dimensions([40, 100, -20, 3376.9, 3303.3, 2412.7])
+        self.assertAlmostEqual(metrics['area'], 3.3369 * 3.2033)
+        self.assertAlmostEqual(metrics['volume'], 3.3369 * 3.2033 * 2.4327)
+        data = review.inspect(self.case)
+        payload, _ = viewer.pack(self.case, data, build.room_scene(data))
+        self.assertEqual(payload['dimensions'], viewer.dimensions(payload['frame']))
+        self.assertNotEqual(payload['dimensions'], viewer.dimensions(payload['bounds']))
+
+    def test_home_sizes_exclude_partitions_and_ignore_camera_only_targets(self):
+        example = runpy.run_path(str(Path(__file__).resolve().parents[1] / "examples/home/generate.py"))
+        with tempfile.TemporaryDirectory() as root:
+            home = Path(root)
+            example['example'](home)
+            data = review.inspect(home)
+            def pack():
+                return viewer.pack(home, data, build.room_scene(data))[0]
+            payload = pack()
+            self.assertAlmostEqual(payload['dimensions']['area'], 25.84)
+            self.assertAlmostEqual(payload['dimensions']['volume'], 67.184)
+            self.assertAlmostEqual(payload['spaces'][0]['dimensions']['area'], 14.82)
+            self.assertAlmostEqual(payload['spaces'][1]['dimensions']['area'], 11.02)
+            zones = data['config']['spaces']
+            zones[0]['clear_z_mm'][1] = 2300
+            self.assertNotIn('height', pack()['dimensions'])
+            self.assertAlmostEqual(pack()['dimensions']['volume'], 14.82*2.3+11.02*2.6)
+            zones[0]['rect_mm'][2] = 4150
+            with self.assertRaisesRegex(ValueError, "overlap|intersect"):
+                pack()
+            zones[0]['rect_mm'][2] = 3900
+            zones[1].pop('clear_z_mm')
+            self.assertNotIn('dimensions', pack())
+            self.assertNotIn('dimensions', pack()['spaces'][1])
+
+    def test_portable_model_uses_meters_y_up_and_has_no_survey_data(self):
+        data = review.inspect(self.case)
+        payload, _ = viewer.pack(self.case, data, build.room_scene(data))
+        glb = base64.b64decode(payload['glb'], validate=True)
+        self.assertEqual(struct.unpack_from('<4sII', glb), (b'glTF', 2, len(glb)))
+        n, kind = struct.unpack_from('<I4s', glb, 12)
+        self.assertEqual(kind, b'JSON')
+        doc = json.loads(glb[20:20+n])
+        self.assertNotIn('images', doc)
+        self.assertEqual(len(doc['nodes']), len(payload['boxes']))
+        for node, (_, _, x, y, z, u, v, w) in zip(doc['nodes'], payload['boxes']):
+            self.assertEqual(node['translation'], [(x+u)/2000, (z+w)/2000, -(y+v)/2000])
+            self.assertEqual(node['scale'], [(u-x)/1000, (w-z)/1000, (v-y)/1000])
+        self.assertEqual(struct.unpack_from('<I4s', glb, 20+n), (len(glb)-28-n, b'BIN\0'))
+        self.assertNotIn(self.doc['items'][0]['note'].encode(), glb)
 
     def test_stale(self):
         out = self.case / "room.html"

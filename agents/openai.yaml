@@ -1,4 +1,4 @@
 interface:
   display_name: "LiDAR to CAD"
   short_description: "Explore your home in 3D, one step at a time"
-  default_prompt: "Use $lidar-to-cad to show my home in 3D. Speak my language, handle the files and guide one step at a time. Show the real scan first. Check existing photos before asking me to go back. Keep the same view updated. Wait for my approval before creating the final page or a downloadable model."
+  default_prompt: "Use $lidar-to-cad to show my home in 3D. Speak my language, handle the files and guide one step at a time. Show the real scan first. Check existing photos before asking me to go back. Keep the same view updated. Wait for my approval before creating the final page or CAD files."

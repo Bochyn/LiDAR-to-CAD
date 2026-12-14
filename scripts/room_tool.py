@@ -60,7 +60,7 @@ def update(case, *, photo=None, wall=None, item=None, **guidance):
         raise ValueError("Send an oriented PNG or JPEG copy up to 5 MB without EXIF/XMP")
     raw = photo.read_bytes()
     mime = review.image_type(raw, photo.name)
-    suffix = ".png" if mime == "image/png" else ".jpg"
+    suffix = ".png" if mime == "png" else ".jpg"
     name = hashlib.sha256(raw).hexdigest() + suffix
     original = path.read_text(encoding="utf-8") if path.is_file() else None
     doc = read_record(path) if original is not None else {"title": case.name, "items": []}
