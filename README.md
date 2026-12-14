@@ -51,3 +51,16 @@ Read [SKILL.md](SKILL.md) first. The first view needs only Python 3.10+ and its 
 3. **Deliver the agreed model.** Once the person has seen the current layout and wants the final files, run `python3 scripts/room_tool.py update "CASE" --request-confirmation`. Wait for their saved confirmation. [Export and reopen](references/export.md) the approved model. Report unresolved measurements.
 
 Run `python3 -m unittest discover -s tests` for the portable checks. To try the workflow without private data, use the [fictional room](examples/room/generate.py) and [connected rooms](examples/home/generate.py).
+
+### Optional Docker runtime
+
+The [GitHub package](https://github.com/users/Bochyn/packages/container/package/lidar-to-cad) includes Python and the released skill for Linux on AMD64 and ARM64. On macOS or Linux with Docker, this writes the fictional room to `lidar-example/room.html`.
+
+```sh
+mkdir lidar-example
+docker run --rm --network none --read-only --tmpfs /tmp \
+  --user "$(id -u):$(id -g)" -v "$PWD/lidar-example:/out" \
+  ghcr.io/bochyn/lidar-to-cad:1.0.0 scripts/viewer.py --demo --out /out/room.html
+```
+
+Open the file on the host. For a real scan, mount only its input folder read-only and a separate private output folder for the case. Pass the Python script and arguments after the image name. Optional CAD tools stay on the host.
