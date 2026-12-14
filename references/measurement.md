@@ -38,6 +38,15 @@ The axis is the measurement direction. Choose a local frame perpendicular to the
 
 Cells start at the lower patch limits. Each supported pair needs `min_points` on each face. Defaults are 200 mm cells and four points per side. Adjust for scan density and inspect the support. The distance is the median of the per-cell differences between opposing face medians. `mad_mm` is the median absolute deviation of those differences. It describes local variation. One pair alone tells you very little. Recut low-support fields or mark them for a return visit. The review links each section ID to its approximate centre in plan.
 
+## Check the exact tape line
+
+Suppose a person measured across X, 500 mm in from the high-Y wall, at 1,200 mm above the floor. The starter's X spans almost the entire wall. It can hide a local step of several centimetres.
+
+1. Locate the high-Y **inside** face, subtract 500 mm and add 1,200 mm to the floor datum. For Y = 2,000 mm and floor Z = 0, the target station is Y = 1,500 mm, Z = 1,200 mm.
+2. As the agent, create a separate section ID such as `X50` in `survey.json`. Reuse the confirmed X face bands. Start with a clear local window, for example `"patch_mm":[1350,1650,1100,1300]`. Pick a cell size supported by the actual point density. Check both endpoints for an obstruction or change of finish. Use the same ID in the CSV and add it to `room.checks` for a separate model comparison.
+3. Inspect support at this station before reporting tolerance. Six supported pairs is a screening threshold. A single pair gives zero MAD by construction. Do not decrease cell size, widen the patch past a step or shift the line just to pass. If a patch is empty, the section reader stops. Record that failure, remove the unsupported section from the recipe and `room.checks`, move the reading to `note` with a blank `scan_mm`, then rerun the rest.
+4. For weak evidence keep the raw difference and explain why it is inconclusive. Ask for one focused pass over both endpoints if the person is there. Never claim that a nearby line validates this one.
+
 ## Scale and closure
 
 1. Decide which distinct measurements to hold out **before fitting**. Include long spans in several rooms and both directions, plus an independent height check where possible. Avoid counting repeated sections on the same tape line as separate observations.

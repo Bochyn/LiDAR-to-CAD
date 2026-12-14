@@ -18,7 +18,8 @@
 !/examples/room/survey.json
 !/examples/room/measurements.csv
 !/docs/
-!/docs/preview.png
+!/docs/scan-review.png
+!/docs/review.html
 !/docs/room.png
 !/agents/
 !/agents/openai.yaml

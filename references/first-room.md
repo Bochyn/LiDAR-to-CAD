@@ -8,6 +8,12 @@ Use the person's language. Keep one working directory per scan outside this repo
 2. Ask which room, details and use matter. One question at a time. If still on site, prioritize anything that would require another visit. Use [the capture guide](capture.md). Offer a marked sketch and measurements. Proceed with available data.
 3. For one room run `python3 scripts/prepare.py PATH CASE --units m --up z --want Door --want Outlet` with the confirmed units, axis and labels. Quote paths and multiword categories. Use a fresh CASE. The command creates a copy of the cloud, `survey.json`, `photos/`, `details.json`, `report.json` and `review.html`. No packages are required. Reuse an existing case with `python3 scripts/review.py CASE`.
 
+## Answer before asking for approval
+
+Open `report.json` and `review.html`. Follow [scan quality](quality.md) to check geometry, independent distances and item evidence separately. A stated scan-to-tape limit goes in `--tolerance-mm` when preparing a new case or `check_tolerance_mm` when revising it. Without a stated limit, report the differences and leave the limit unset.
+
+Give the user the current result in their language. Name a recognizable wall, the weakest evidence and the next step. For example, “I can trace the room. The area beside the entrance has little coverage. I’ll compare it with your doorway photo before asking for another pass.” Finish checks on existing material before sending someone back to the room.
+
 ## Examine the proposal
 
 The starter looks for horizontal and vertical planes in a bounded sample. It uses a horizontal rotation, two opposing bands on each axis and a median of distances in matched patches. It assumes an upright room. It cannot infer construction thickness, automatically separate adjoining rooms, level a tilted floor, distinguish a wardrobe from a wall or recognize arbitrary fixtures. Its 100 mm shell thicknesses are placeholders. The Y axis in the working frame points to the wall called north, unrelated to geographic north.

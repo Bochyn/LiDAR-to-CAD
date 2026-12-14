@@ -28,6 +28,12 @@ Run `python3 scripts/review.py CASE`. Open `CASE/review.html` locally. The scrip
 
 The preview samples at most 45,000 points from the cut. Wall measurements use all points in their specified bands, including heights outside the cut. A noisy outlier can stretch the preview. Inspect and, if justified, crop a working copy.
 
+## Scan review
+
+Both `prepare.py` and `review.py` write `report.json` and `review.html`. See [scan quality](quality.md) for the diagnostic map and exact interpretation of `quality`. Keep versions before rerunning a review.
+
+If the person specifies a maximum absolute difference between scan and independent tape readings, add `check_tolerance_mm` as a positive JSON number in `survey.json`. The equivalent option in `prepare.py` is `--tolerance-mm`. Leave it out if unknown. An exceeded limit or insufficient support for a control warns in both review and viewer. The build records `dimension_check` in `verified.json` alongside the raw comparison. A changed limit requires a fresh review. Treat a visualization accepted with an unresolved discrepancy as approximate.
+
 ## Plan review
 
 Leave `anchors` out for a manual start. For agent-selected correspondences, each item has `id`, `role` (`fit` or `check`), `plan_px` ([right, down] from top left in original image pixels) and `scan_mm` ([X,Y] in the local frame). Pick the same inside corners on both, never the outer wall on one side and plaster on the other.

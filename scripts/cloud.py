@@ -145,7 +145,26 @@ class Section:
                 "high_mm": statistics.median(r for _, r in pairs)}
 
 
-def survey(path, config, limit=45000):
+class Sample:
+    """Fixed-seed reservoir to avoid taking just the beginning of a scan."""
+
+    def __init__(self, limit=50000):
+        self.rows = []
+        self.limit = limit
+        self.rng = random.Random(13)
+        self.count = 0
+
+    def add(self, point):
+        self.count += 1
+        if self.count <= self.limit:
+            self.rows.append(point)
+        else:
+            index = self.rng.randrange(self.count)
+            if index < self.limit:
+                self.rows[index] = point
+
+
+def survey(path, config, limit=45000, sample=None):
     z0, z1 = finite(config["slice_mm"], 2)
     if z0 >= z1:
         raise ValueError("slice_mm needs increasing lower and upper heights")
@@ -156,6 +175,8 @@ def survey(path, config, limit=45000):
     preview, n, included = [], 0, 0
     for p in points(path, config):
         n += 1
+        if sample is not None:
+            sample.add(p)
         for sec in sections:
             sec.add(p)
         if z0 <= p[2] < z1:

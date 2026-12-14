@@ -10,7 +10,8 @@ import struct
 from pathlib import Path
 
 from check_scale import compare, positive
-from cloud import finite, survey
+from cloud import Sample, finite, survey
+import quality
 from scene import read_record
 from room import room_scene
 
@@ -65,7 +66,7 @@ def image_type(data, name):
     return mime
 
 
-def inventory_id(case):
+def inventory_id(case, document=None):
     """Fingerprint only referenced copies. The geometry review remains valid after edits."""
     path = case / "details.json"
     if not path.is_file():
@@ -74,7 +75,11 @@ def inventory_id(case):
     if path.is_symlink() or photos.is_symlink():
         raise ValueError("Use local copies of the inventory and photos")
     names = set()
-    for item in read_record(path).get("items", []):
+    if document is None:
+        document = read_record(path)
+    if not isinstance(document.get("items", []), list):
+        raise ValueError("Use an items list in details.json")
+    for item in document.get("items", []):
         if not isinstance(item, dict):
             raise ValueError("Each item must be an object")
         for shot in item.get("photos", []):
@@ -166,7 +171,7 @@ def axis_note(config, sections):
             lengths.append(round(section["high_mm"] - section["low_mm"]))
         x, y, h = lengths
         note += f" Width {x} mm, depth {y} mm, height {h} mm."
-        if h > 3500 or h >= max(x, y) or h < 1900:
+        if quality.unusual_height(config, sections):
             note += " Unusual height. Check the up axis and units before continuing."
         else:
             note += " Confirm the height. A wrong up axis can still fit a rectangle."
@@ -178,13 +183,16 @@ def inspect(case):
     manifest, scan, image, tape = paths
     key = fingerprint(paths)
     config = read_record(manifest)
-    requested = config.get("requested", [])
-    if not isinstance(requested, list) or not all(isinstance(k,str) and k.strip() for k in requested):
-        raise ValueError("requested must be a list of detail categories")
     validate_anchors(config.get("anchors", []))
-    data = survey(scan, config)
+    sample = Sample()
+    data = survey(scan, config, sample=sample)
     data["review_id"] = key
-    data["inventory_id"] = inventory_id(case)
+    inventory = case / "details.json"
+    if inventory.is_symlink():
+        raise ValueError("Use a local copy of details.json")
+    document = read_record(inventory) if inventory.is_file() else {}
+    data["inventory_id"] = inventory_id(case, document)
+    data["synthetic"] = document.get("synthetic") is True
     data["config"] = config
     data["plan"] = None
     if image:
@@ -207,6 +215,7 @@ def inspect(case):
         # Reject impossible openings before asking a person to approve the drawing.
         room_scene(data)
     data["axis_note"] = axis_note(config, data["sections"])
+    data["quality"] = quality.assess(sample.rows, data, document)
     if fingerprint(inputs(case)) != key:
         raise ValueError("Inputs changed during analysis. Restart review.")
     return data
@@ -225,6 +234,12 @@ def prepare(case):
             raise ValueError(f"Expected a regular output file at {out}")
         out.write_text(body, encoding="utf-8")
     print(f"{data['count']:,} points, {data['in_slice']:,} in section. Review {data['review_id'][:10]}")
+    q = data["quality"]
+    print("Geometry", q["geometry"], "· Controls", q["dimensions"]["state"])
+    print("Surface support on", q["sample_points"], "sampled points:",
+          ", ".join(f'{s["name"]} {s["percent"]:g}%' for s in q["surfaces"] if s["eligible"])
+          or "not established")
+    print("Next:", q["next_action"])
     if not data["plan"]:
         print("Scan only. Ask for a dimensioned plan and a marked orientation.")
     if not data["scale"] or not data["scale"]["check_count"]:

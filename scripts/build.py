@@ -54,7 +54,8 @@ def verify(data, decision):
     if decision.get("mode") != ("overlay" if data["plan"] else "scan-only"):
         raise ValueError("Review mode does not match inputs")
     result = {"review_id": data["review_id"], "decision": decision, "scale_applied": 1,
-              "scale": data["scale"], "sections": data["sections"]}
+              "scale": data["scale"], "sections": data["sections"],
+              "dimension_check": data["quality"]["dimensions"]}
     result["inventory_id"] = decision.get("inventory_id", data.get("inventory_id"))
     if data["plan"]:
         result["alignment"] = alignment(decision["anchors"], data["config"].get("max_error_mm"))

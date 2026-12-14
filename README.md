@@ -2,9 +2,9 @@
 
 **Scan one room. Give the files to your agent. Open `room.html` and walk through the details.**
 
-[Download the example and field guide (ZIP)](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.3.0.zip) · [Copy the prompt](#copy-this-into-your-agent) · [What to capture](references/capture.md)
+[Download the example and field guide (ZIP)](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.4.0.zip) · [Copy the prompt](#copy-this-into-your-agent) · [What to capture](references/capture.md)
 
-Unzip the folder and open `docs/room.html` in a desktop browser. Press **←** and **→** to move between the window, sill, outlets, door and switch. Select **Outlet** to see two plates. Pick **G01**, try **Close-up**, then drag the slider from the model to the original points. Both layers share the same camera. Each of the two views shows the same plate. All demo images are rendered.
+Unzip the folder. Open `docs/review.html` to inspect the scan and `docs/room.html` in a desktop browser. Press **←** and **→** to move between the window, sill, outlets, door and switch. Select **Outlet** to see two plates. Pick **G01**, try **Close-up**, then drag the slider from the model to the original points. Both layers share the same camera. Each of the two views shows the same plate. All demo images are rendered.
 
 ![The interactive room viewer with a selected window, 3D cutaway, reference render and dimensions.](docs/viewer.png)
 
@@ -17,7 +17,7 @@ This repository contains the MIT-licensed skill, local tools and a **fictional r
 Use a coding agent that can run Python and read local files. Give it a new private folder **outside the repository**. Your agent prepares the files and runs the commands.
 
 ```text
-Clone https://github.com/Bochyn/lidar-to-cad.git at tag v0.3.0 into a
+Clone https://github.com/Bochyn/lidar-to-cad.git at tag v0.4.0 into a
 new folder if needed. Read SKILL.md and follow it. I want a private,
 standalone room.html like the example. Work on copies. Ask before
 sending anything to another service. Never publish my survey.
@@ -26,14 +26,17 @@ Start with one room. Ask where my files are, what I want marked and
 whether I am still there. If I have no scan, guide me through a trial
 point cloud export. Ask for my dimensioned sketch, tape or laser readings,
 wall photos and close-ups. Use what I already have. For an existing
-cloud, verify units and up direction. Run scripts/prepare.py, inspect
-the actual photos and locate the items I requested. If evidence is
-missing, ask one specific question. Keep unresolved items visible.
+cloud, verify units and up direction. Run scripts/prepare.py and read
+report.json. Show me which surfaces have enough points, the largest
+independent difference in mm and which items still need evidence.
+Tell me what you can build now and one useful next step. Inspect my
+photos and other cuts before asking for another scan. Use my stated
+tolerance if I have one. Keep unresolved items visible.
 
-Show me the plan on the scan or a scan-only section. Highlight the
-openings and the largest measurement discrepancy in mm. Wait for my own
-approval.json. Then build the model and link only the details I asked
-for to their photos and dimensions. Use references/viewer.md to create details.json yourself.
+Prepare details.json using references/viewer.md. Show me the plan on
+the scan or a scan-only section. Highlight the proposed walls and
+openings and help me correct them. Wait for my own approval.json.
+Then build the model with the details and photos I requested.
 
 Generate room.html. Verify that I can step through the items, zoom a
 photo and compare the plan, model and point cloud. Explain uncertainties.
@@ -42,9 +45,21 @@ Offer Blender, Rhino or basic IFC4 only if I ask for an export.
 
 Already cloned? Point your agent at [SKILL.md](SKILL.md). Keep this folder together for tools that discover skills by directory. Start with the available evidence. Your agent can write the additional code for an unusual room.
 
+## How good is my scan?
+
+Try `docs/review.html` from the ZIP without installing anything. For your own room, your agent opens the generated `review.html` with you before building. Pick a surface under **Surface coverage**. The green line locates it on the plan. Blue cells show where the cloud supports that face. Grey areas may be a wardrobe, a recess or a missed patch. Ask the agent to check another cut and the photos before going back.
+
+Three questions matter.
+
+- **Can we trace this wall?** Check each surface and opening. Points along the edges alone can make a missing ceiling look plausible.
+- **How close are the dimensions?** In the fictional example every eligible cell has support, yet the scan is **18.1 mm narrower** than the tape by the window. Your agent compares independent readings and flags the worst difference against your stated limit. With no checks the scale stays unverified. A reading at the wrong station or with too few opposing points can be inconclusive, even if the difference looks small.
+- **Can we place this item?** A photo may identify an outlet while its height remains unknown. Your agent keeps it on the list until there is evidence for its location.
+
+The [quality guide](references/quality.md) explains the calculation and how to act on gaps. The indicators help plan the next measurement. They cannot certify the room.
+
 ## What to bring back
 
-Open `docs/field-guide.html` from the [unzipped kit](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.3.0.zip) in a browser. Check a sample export, record your readings and save a personal prompt and CSV before closing the page. The form keeps your input in memory only.
+Open `docs/field-guide.html` from the [unzipped kit](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.4.0.zip) in a browser. Check a sample export, record your readings and save a personal prompt and CSV before closing the page. The form keeps your input in memory only.
 
 1. **Point cloud.** On a LiDAR-equipped iPhone try [Modelar](https://apps.apple.com/app/id1572844190) for a free point cloud export, or use [LiDAR Scanner](https://github.com/Dominik-Hagmann/lidar-scanner-ios) for an open-source capture route that requires a Mac and Xcode. Already using [Polycam](https://learn.poly.cam/hc/en-us/articles/27756102599572-What-File-Types-Can-Polycam-Export)? Check your plan for point cloud export. Try a corner and a doorway first. Select **Point Cloud → PLY** with RGB if possible, or plain XYZ. Confirm units and the up axis. The first two options are based on their published export capabilities. Check your actual file before committing to a full scan.
 2. **Sketch and measurements.** Mark the entrance, door swing and both ends of each reading. Measure width and depth at two different locations each. Save one pair for independent checks. Add the room height and measurement height.
@@ -57,7 +72,7 @@ For one room the builder uses opposing surfaces and openings specified by the ag
 Generate the standalone example from the included inputs. The result is the same page as [docs/room.html](docs/room.html).
 
 ```sh
-git clone --branch v0.3.0 --depth 1 https://github.com/Bochyn/lidar-to-cad.git
+git clone --branch v0.4.0 --depth 1 https://github.com/Bochyn/lidar-to-cad.git
 cd lidar-to-cad
 python3 scripts/viewer.py --demo
 ```
@@ -70,9 +85,9 @@ Open `room.html`. The demo reads only the fictional example. For a real room, yo
 python3 scripts/review.py --demo
 ```
 
-![A synthetic studio plan overlaid with a blue point cloud. Selecting W2 shows a width of 4,781.9 mm against a 4,800 mm tape reading.](docs/preview.png)
+![Fictional studio with a plan overlay and a coverage map. The south wall shows a doorway. Tape check W2 differs by −18.1 mm.](docs/scan-review.png)
 
-1. Open `work/demo/review.html` in a browser. Fade the drawing. Does **E** match the door jamb? Click **W2** to locate the width near the window. It differs from the tape by about 18 mm. See **Proposed geometry** for the effect of using the width at the door for the entire room.
+1. Open `work/demo/review.html` in a browser. Select **South** under **Surface coverage** to see the door opening. Fade the drawing. Does **E** match the door jamb? Click **W2** to locate the width near the window. It differs from the tape by about 18 mm. See **Proposed geometry** for the effect of using the width at the door for the entire room.
 2. Try **Edit pairs** to correct a match. If something is wrong, add a note and choose **Request changes**. Pass `changes.json` to the agent and review the revised overlay.
 3. When you agree, check both statements and choose **Save approval**. Give `approval.json` to your agent or place it in `work/demo/`. Use the actual downloaded file.
 4. Build the measured room. The script refuses changed inputs and existing output folders.

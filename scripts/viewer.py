@@ -12,6 +12,7 @@ from pathlib import Path
 import build
 import cloud
 import review
+import quality
 import scene
 
 HERE = Path(__file__).resolve().parent
@@ -235,21 +236,12 @@ def compose(case, document, shell, config, scan, frame=None):
                    boxes=boxes, bounds=bounds, frame=frame,
                    items=items, photos=photos, **samples(scan, config, bounds))
     requested = config.get("requested", [])
-    if not isinstance(requested, list):
-        raise ValueError("requested must be a list of detail categories")
-    found = {it["kind"].casefold() for it in items if it["status"] != "unverified"}
-    unresolved = document.get("unresolved", {})
-    if not isinstance(unresolved, dict) or any(
-        k not in requested or type(n) is not int or n < 1 for k, n in unresolved.items()
-    ):
-        raise ValueError("unresolved must map requested categories to positive integer counts")
     pending = []
-    for k in requested:
-        if k in unresolved:
-            pending.append(f"{k} ({unresolved[k]} unresolved)")
-        elif text(k).casefold() not in found or any(
-            it["kind"].casefold() == k.casefold() and it["status"] == "unverified" for it in items
-        ):
+    for group in quality.detail_counts(requested, document):
+        k, n = group["kind"], group["unresolved"]
+        if n and k in document.get("unresolved", {}):
+            pending.append(f"{k} ({n} unresolved)")
+        elif n or not group["records"]:
             pending.append(k)
     payload["pending"] = pending
     payload["unscaled"] = True
@@ -274,6 +266,9 @@ def pack(case, data, shell):
         worst = max((data["sections"][room[k]] for k in "xyz"), key=lambda s:s["mad_mm"])
         if worst["mad_mm"] > 20:
             payload["check"] = f"Check {worst['axis'].upper()} on site. Spread across patches (MAD) {worst['mad_mm']:.0f} mm."
+    check = data["quality"]["dimensions"]
+    if check["state"] in ("inconclusive", "exceeded"):
+        payload["check"] = data["quality"]["next_action"] + " " + payload.get("check", "")
     return payload, solids
 
 

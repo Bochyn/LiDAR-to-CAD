@@ -1,4 +1,4 @@
 interface:
   display_name: "LiDAR to CAD"
-  short_description: "Review a LiDAR scan and explore a room with linked photos"
-  default_prompt: "Use $lidar-to-cad to guide my room scan, show my floor plan over the cloud for approval, then build a private room.html with photos, measurements and a 3D view."
+  short_description: "Assess scan quality and guide a 3D room walkthrough"
+  default_prompt: "Use $lidar-to-cad to guide me one step at a time. Check my scan, tell me where evidence is weak and what to measure next. Show the overlay for my approval before building a private 3D room.html with the details and photos I choose."

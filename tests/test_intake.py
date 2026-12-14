@@ -66,7 +66,15 @@ class Intake(unittest.TestCase):
         self.scan(5)
         case = self.root / "short"
         prepare.start(self.file, case, "m", "z", ["Window"])
-        self.assertNotIn("room", review.inspect(case)["config"])
+        report = json.loads((case / "report.json").read_text())
+        self.assertNotIn("room", report["config"])
+        self.assertEqual(report["quality"]["geometry"], "section_only")
+        self.assertGreater(report["quality"]["slice_cells"], 0)
+        # Hits at the tops of the walls can mimic a ceiling along the perimeter.
+        self.assertIn("ceiling", report["quality"]["next_action"].lower())
+        for s in report["quality"]["surfaces"]:
+            if s["name"] == "Ceiling":
+                self.assertTrue(s["edge_only"])
 
     def test_reject_mesh_and_wrong_units(self):
         self.scan()

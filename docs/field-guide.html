@@ -60,7 +60,7 @@ figure{margin:16px 0}img{display:block;width:100%;height:auto}figcaption{margin-
 <input type="file" id="file" aria-label="Choose a scan to check locally"><p id="quality" aria-live="polite" class="checkline">No file selected. You can take measurements first.</p>
 <div class="cols"><label>Cloud units from the export<select id="raw"><option value="">Unknown</option><option value="m">Metres</option><option value="cm">Centimetres</option><option value="mm">Millimetres</option><option value="ft">Feet</option><option value="in">Inches</option></select></label>
 <label>Up direction from the export<select id="up"><option value="">Unknown</option><option value="z">Z up</option><option value="y">Y up</option><option value="x">X up</option></select></label></div>
-<p class="small">Leave unknowns blank. A readable file header cannot establish scale, coverage, orientation or accuracy. The full file still needs to be checked.</p></section>
+<p class="small">Leave unknowns blank. A readable file header cannot establish scale, coverage, orientation or accuracy. Before leaving, give your agent the full cloud if you can. Ask to see the weakest wall under <b>Surface coverage</b> and what to capture next.</p></section>
 <section id="tape"><span class="num">03 / 05</span><h2>Mark both ends of each reading</h2>
 <p>Stand in the doorway and face into the room. Call the near-left corner A. Mark the lines below on your own sketch, including their exact positions along each wall.</p>
 <svg id="plan" viewBox="0 0 400 286" role="img" aria-label="Plan with a door at bottom left and a window on the far wall. W1 and W2 run across the room. D1 and D2 run front to back.">
@@ -90,7 +90,7 @@ figure{margin:16px 0}img{display:block;width:100%;height:auto}figcaption{margin-
 <p id="saveMsg" role="status"></p><label for="notes"><b>Your handoff</b></label><textarea id="notes" rows="9" readonly></textarea>
 <p class="small">The brief excludes your scan and photos. The CSV stores distances in millimetres. Keep all files together in a private folder. Check your agent’s file handling and who will see your data before sharing any files.</p>
 </section></main>
-<footer>Mateusz Bochyński · <a target="_blank" rel="noopener noreferrer" href="https://github.com/Bochyn/lidar-to-cad/tree/v0.3.0">LiDAR to CAD</a> · One-room field guide</footer>
+<footer>Mateusz Bochyński · <a target="_blank" rel="noopener noreferrer" href="https://github.com/Bochyn/lidar-to-cad/tree/v0.4.0">LiDAR to CAD</a> · One-room field guide</footer>
 <script>window.addEventListener('message',e=>{
  if(e.source!==window.parent || e.data?.type!=='homepage:theme')return;
  const value=e.data.theme||e.data.value;
@@ -231,7 +231,7 @@ function update(){
  intro.textContent=missing.length?'Check these items while you are there':'Field notes recorded. Geometry still needs review.';
  $('next').replaceChildren(intro,ul);
  const brief=[
-  'Clone https://github.com/Bochyn/lidar-to-cad.git at tag v0.3.0 in a new folder. Read SKILL.md and follow it. My goal is a private interactive room.html. Never publish my survey.',
+  'Clone https://github.com/Bochyn/lidar-to-cad.git at tag v0.4.0 in a new folder. Read SKILL.md and follow it. My goal is a private interactive room.html. Never publish my survey.',
   'Goal: '+$('goal').value+'. Deliverables: '+$('output').value+'.',
   'Input: '+(fileType?fileType+' (sample checked only)':'file not checked')+'. Cloud units: '+($('raw').value||'unknown')+'. Up: '+($('up').value||'unknown')+'.',
   'My sketch labels are relative to facing into the room from the entrance. Corner A is the near-left corner. Confirm the sketched stations, actual heights and door swing with me.',
@@ -241,10 +241,12 @@ function update(){
   rows.join('\n'),
   ...tasks,
   'Work only on copies in a private folder. Ask before transferring anything to a new service. Confirm cloud units, up direction and coverage. Ask one high-value question at a time, starting with what I can still fix on site.',
+  'Read quality in report.json. Show the weakest face, the worst independent tape difference in mm and unresolved details separately. Tell me what you can model and one next step. Check other sections and photos before requesting a rescan. Only use a tolerance I give you.',
   'Show the drawing aligned to the point cloud, or a scan-only section. Compare W1 and D1 separately from W2 and D2. Preserve the original scale unless checks support a change and I agree. Report signed differences in mm and their locations.',
   'Before modeling, show me the preview of the proposed walls and openings on the scan. Write a local helper if needed. Inspect nearby points and missing coverage at several heights. Distinguish a closed door from a wall. Flag conflicts and ask for a photo or remeasurement.',
+  'Prepare details.json using references/viewer.md. Keep unresolved counts. Show the evidence gaps before I decide.',
   'Wait for my own approval.json and my confirmation of the proposed geometry. Never approve for me. Regenerate the review for changed inputs.',
-  'Prepare details.json using references/viewer.md. Keep unresolved counts. After approval, build the reviewed layout. Link my photos, dimensions and requested details to the model. Generate room.html and test arrow navigation, close-ups and transitions between model and points. Report unverified dimensions. Reopen the output, check the held-out spans and openings against the scan. Ask before guessing. Verify fabrication dimensions on site.'
+  'After approval, build the reviewed layout. Link my photos, dimensions and requested details to the model. Generate room.html and test arrow navigation, close-ups and transitions between model and points. Report unverified dimensions. Reopen the output, check the held-out spans and openings against the scan. Ask before guessing. Verify fabrication dimensions on site.'
  ].filter(Boolean);
  $('notes').value=brief.join('\n\n');
  $('csv').disabled=rows.length<2||!!invalid.length;

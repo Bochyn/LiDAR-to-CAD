@@ -1,33 +1,26 @@
 """Make a first local review from a single room cloud, without guessing its units."""
 
 import argparse
-from collections import Counter, defaultdict
-from itertools import combinations
+from collections import Counter
 import json
 import math
 from pathlib import Path
-import random
 import shutil
 import statistics
 
 import cloud
 import review
+from quality import faces, tolerance
 
 
 def sample(path, config, limit=50000):
-    # A reservoir avoids bias from a scanner that writes its points in time order.
-    rng = random.Random(13)
-    rows = []
-    for i, p in enumerate(cloud.points(path, config)):
-        if i < limit:
-            rows.append(p)
-        else:
-            j = rng.randrange(i + 1)
-            if j < limit:
-                rows[j] = p
+    reservoir = cloud.Sample(limit)
+    for p in cloud.points(path, config):
+        reservoir.add(p)
+    rows = reservoir.rows
     if len(rows) < 3:
         raise ValueError("Too few points. Export the entire room as a point cloud.")
-    rng.shuffle(rows)
+    reservoir.rng.shuffle(rows)
     return rows
 
 
@@ -48,39 +41,6 @@ def yaw(rows):
 
     coarse = max(range(-44, 46, 2), key=score)
     return max((coarse + i / 5 for i in range(-10, 11)), key=score)
-
-
-def faces(rows, axis):
-    """Rank opposing planes by occupied area, not density on the nearest object."""
-    u, v = [k for k in range(3) if k != axis]
-    grid = defaultdict(set)
-    for p in rows:
-        grid[round(p[axis] / 40)].add((math.floor(p[u] / 250), math.floor(p[v] / 250)))
-    coverage = {
-        k: len(a | grid.get(k - 1, set()) | grid.get(k + 1, set())) for k, a in grid.items()
-    }
-    ranked = sorted(coverage, key=lambda k: (coverage[k], len(grid[k])), reverse=True)
-    values = sorted(p[axis] for p in rows)
-    lo, hi = values[len(rows) // 10], values[-1 - len(rows) // 10]
-    candidates = []
-    for k in ranked:
-        if coverage[k] >= 12 and all(abs(k - j) > 5 for j in candidates):
-            candidates.append(k)
-            if len(candidates) == 12:
-                break
-    minimum = 1750 if axis == 2 else 850
-    pairs = [
-        (a, b)
-        for a, b in combinations(sorted(candidates), 2)
-        if (b - a) * 40 >= minimum and a * 40 < lo + 300 and b * 40 > hi - 300
-    ]
-    if not pairs:
-        return None
-    a, b = max(pairs, key=lambda pair: coverage[pair[0]] * coverage[pair[1]])
-    return [
-        round(statistics.median(p[axis] for p in rows if abs(p[axis] - k * 40) < 65))
-        for k in (a, b)
-    ]
 
 
 def section(axis, spans):
@@ -161,7 +121,7 @@ def proposal(rows, config):
     )
 
 
-def start(source, case, units, up, wanted):
+def start(source, case, units, up, wanted, tolerance_mm=None):
     if case.exists():
         raise FileExistsError(f"Use a new folder. To revise {case}, run scripts/review.py on it.")
     suffix = source.suffix.lower()
@@ -170,6 +130,8 @@ def start(source, case, units, up, wanted):
     if any(not kind.strip() for kind in wanted):
         raise ValueError("Give each requested detail a name")
     config = dict(units=units, up=up, requested=list(dict.fromkeys(wanted)))
+    if tolerance_mm is not None:
+        config["check_tolerance_mm"] = tolerance(tolerance_mm)
     note = proposal(sample(source, config), config)
     config["proposal_note"] = note
     case.mkdir(parents=True)
@@ -192,8 +154,9 @@ if __name__ == "__main__":
     cli.add_argument(
         "--want", action="append", default=[], help="Repeat for each requested detail category"
     )
+    cli.add_argument("--tolerance-mm", type=float, help="User's limit on independent scan vs tape differences")
     args = cli.parse_args()
     try:
-        start(args.source, args.case, args.units, args.up, args.want)
+        start(args.source, args.case, args.units, args.up, args.want, args.tolerance_mm)
     except (ValueError, KeyError, IndexError, OSError) as exc:
         cli.error(str(exc))

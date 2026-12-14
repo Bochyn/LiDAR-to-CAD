@@ -42,7 +42,18 @@ canvas:active{cursor:grabbing}
 .controls{padding:10px 0}
 #zoom button{font-size:20px;min-width:28px}
 #zoom #reset{font-size:14px}
-.side{padding-top:6px}
+.side{padding-top:6px;min-width:0;overflow-wrap:anywhere}
+#quality p+p,#quality details{margin-top:7px}
+#plane{font:inherit;font-weight:550;color:var(--blue);background:transparent;border:0;border-bottom:1px solid var(--blue);padding:4px 0;max-width:100%}
+#mapBar{margin:6px 0 9px;gap:6px}
+#coverage{width:auto;max-width:100%;margin:auto;cursor:default;touch-action:auto;background:none}
+#mapLabels{display:flex;flex-wrap:wrap;gap:4px 14px;margin:9px 0 3px}
+#mapLabels span:before{display:inline-block;width:10px;height:10px;background:var(--blue);content:"";margin-right:5px}
+#mapLabels span:nth-child(2):before{background:#aeb8c9}
+#mapLabels span:nth-child(3):before{background:#fff;box-shadow:inset 0 0 0 1px #bfc6ce}
+#diagnostics{font-size:14px}
+#flags{padding-left:17px}
+#flags:empty{display:none}
 section{padding:18px 0;border-top:1px solid var(--line)}
 section:first-child{padding-top:0;border-top:none}
 table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
@@ -97,6 +108,22 @@ summary{cursor:pointer;color:var(--blue);font-weight:550;padding:4px 0}
 <p class="muted" id="sliceInfo"></p><p id="status" role="status"></p><p id="where"></p>
 </div>
 <div class="side">
+<section id="quality">
+<div class="row"><h2>Scan check</h2><small id="state"></small></div>
+<p id="advice"></p><p id="controlsNote" class="muted"></p>
+<details id="maps" open>
+<summary id="mapTitle">Surface coverage</summary>
+<div class="row" id="mapBar"><select aria-label="Surface to inspect" id="plane"></select><small id="mapCount"></small></div>
+<canvas id="coverage" role="img"></canvas>
+<div class="muted" id="mapLabels"><span>Supported</span><span>Sparse</span><span>Opening</span></div>
+<p class="muted" id="axes"></p><p class="muted">Green marks the face on the plan. Grey cells need a closer look. Coverage alone cannot verify scale.</p>
+</details>
+<details id="diagnostics">
+<summary id="evidenceTitle">Evidence and limitations</summary>
+<p id="method" class="muted"></p><ul id="flags" class="warn"></ul>
+<div id="items"></div>
+</details>
+</section>
 <section id="alignment">
 <div class="row"><h2>Landmarks</h2><small id="limit"></small></div>
 <p class="muted" id="subtitle">Only fit points move the drawing. Checks measure the remaining offset.</p>
@@ -132,12 +159,67 @@ for(const [x,y] of points){
   box[0]=Math.min(box[0],x);box[2]=Math.max(box[2],x);
   box[1]=Math.min(box[1],y);box[3]=Math.max(box[3],y);
 }
-$('meta').textContent='Local review  /  '+data.review_id.slice(0,10);
+$('meta').textContent=(data.synthetic?'Fictional example':'Local review')+'  /  '+data.review_id.slice(0,10);
 $('sliceInfo').textContent=integer(data.count)+' points   ·   Z '+cfg.slice_mm.join(' to ')+' mm   ·   '+integer(data.in_slice)+' in slice   ·   '+cfg.units+' source, '+cfg.up.toUpperCase()+' up';
 $('limit').textContent=limit?'Limit '+limit+' mm':'No project limit';
 function cell(row,value){
  const td=row.insertCell();td.textContent=value;return td;
 }
+const qa=data.quality, control=qa.dimensions;
+$('state').textContent={section_only:'Section only',inspect:'Inspect geometry',review:'Compare geometry'}[qa.geometry];
+$('advice').textContent=qa.next_action;
+if(qa.flags.length || control.reasons.length || control.state==='exceeded')$('advice').className='warn';
+const diff=control.worst_delta_mm;
+$('controlsNote').textContent=control.count?
+  control.count+' tape '+(control.count===1?'check':'checks')+' · largest difference '+control.worst_id+' '+(diff>0?'+':'')+num(diff)+' mm'+
+  (control.reasons.length?' · inconclusive.':control.tolerance_mm?' · '+(control.state==='within'?'within':'outside')+' ±'+control.tolerance_mm+' mm.':' · no limit set.'):
+  'Scale unverified. No independent tape or laser checks.';
+$('method').textContent=integer(qa.unique_xyz)+' distinct positions in a sample of '+integer(qa.sample_points)+' points. The displayed section spans '+integer(qa.slice_cells)+' occupied 50 mm plan cells. '+
+  'Blue cells contain points in at least three 20 mm squares within 60 mm of a proposed face. Grey can mean furniture, a recess or missing data. Coverage cannot establish dimensional accuracy.';
+for(const msg of [...control.reasons,...qa.flags]){
+ const li=document.createElement('li');li.textContent=msg;$('flags').append(li);
+}
+if(qa.details.length){
+ $('evidenceTitle').textContent='Detail evidence and limitations';
+ for(const d of qa.details){
+   const p=document.createElement('p'), b=document.createElement('b');
+   b.textContent=d.kind+' · ';
+   p.append(b,d.records?d.measured+' measured, '+d.inferred+' inferred, '+d.assumed+' assumed. '+d.with_photo+' of '+d.records+' with images.':'No items recorded.');
+   if(d.unresolved)p.append(' '+d.unresolved+' unresolved.');
+   $('items').append(p);
+ }
+ const note=document.createElement('p');note.className='muted';
+ note.textContent='Counts reflect the supplied inventory. Verify each location, image and label.';$('items').append(note);
+}
+const hasGap=f=>f.grid.some(row=>row.includes('-'));
+const planes=qa.surfaces.slice().sort((a,b)=>(a.percent??101)-(b.percent??101)||Number(hasGap(b))-Number(hasGap(a)));
+const plane=()=>planes[$('plane').selectedIndex];
+$('maps').hidden=!planes.length;
+if(qa.scope==='section')$('mapTitle').textContent='Possible faces · diagnostic only';
+for(const face of planes){
+ const pct=face.percent==null?'no eligible cells':face.percent+'%';
+ $('plane').add(new Option(face.name+' · '+pct));
+}
+function drawMap(){
+ const f=plane();
+ if(!f)return;
+ const c=$('coverage'),ctx=c.getContext('2d'),h=f.grid.length,w=f.grid[0].length;
+ const width=f.u_mm[1]-f.u_mm[0],height=f.v_mm[1]-f.v_mm[0];
+ const ratio=Math.min(315/width,156/height);
+ c.width=Math.max(w*3,Math.round(3*width*ratio));c.height=Math.max(h*3,Math.round(3*height*ratio));
+ c.style.width=(c.width/3)+'px';
+ const dx=c.width/w,dy=c.height/h;
+ f.grid.forEach((row,j)=>[...row].forEach((value,i)=>{
+   ctx.fillStyle={'1':'#173796','0':'#aeb8c9','-':'#ffffff'}[value];
+   ctx.fillRect(i*dx,j*dy,dx-2,dy-2);
+ }));
+ $('mapCount').textContent=f.covered+' / '+f.eligible+' cells supported';
+ $('axes').textContent=(f.axis==='x'?'+Y':'+X')+' right · '+(f.axis==='z'?'+Y':'+Z')+' up · '+Math.round(width)+' × '+Math.round(height)+' mm';
+ c.setAttribute('aria-label',f.name+' · '+$('mapCount').textContent+'. '+$('axes').textContent);
+}
+$('plane').onchange=()=>{drawMap();redraw()};
+$('maps').ontoggle=()=>redraw();
+drawMap();
 let selected=null;
 const scale=data.scale;
 $('tape').hidden=$('more').hidden=!scale?.rows.length;
@@ -164,7 +246,7 @@ for(const r of scale?.rows||[]){
    (section?' · '+section.pairs+' patch pairs, median absolute deviation '+num(section.mad_mm)+' mm':'');
  $('locations').append(line);
 }
-$('scaleNote').textContent=scale?.check_count?
+$('scaleNote').textContent=control.reasons.length?'These are raw differences. Resolve the checks above before evaluating scale.':scale?.check_count?
  'Held-out mean absolute difference '+num(scale.check_mae_mm)+' mm.'+(scale.candidate?' At ×'+scale.candidate.toFixed(6)+' it would be '+num(scale.candidate_check_mae_mm)+' mm.':''):
  'No held-out checks. Scale is unverified. If possible, add distances on a marked plan.';
 if(data.axis_note){
@@ -306,6 +388,15 @@ function paint(id){
        ctx.strokeText(o.id,x,y);ctx.fillText(o.id,x,y);ctx.lineWidth=4;
      }
      ctx.restore();
+   }
+   const face=plane();
+   if(over&&!selected&&face&&$('maps').open){
+     const u=face.u_mm,v=face.v_mm,d=face.offset_mm;
+     const path=face.axis==='z'?[[u[0],v[0]],[u[1],v[0]],[u[1],v[1]],[u[0],v[1]],[u[0],v[0]]]:
+       u.map(t=>face.axis==='x'?[d,t]:[t,d]);
+     ctx.save();ctx.beginPath();
+     path.map(screen).forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+     ctx.lineWidth=7;ctx.strokeStyle='#00866b88';ctx.stroke();ctx.restore();
    }
    if(selected){
      const f=data.sections[selected],spec=cfg.sections.find(v=>v.id===selected);
