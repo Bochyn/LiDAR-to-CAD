@@ -1,47 +1,53 @@
 # <img src="docs/logo.png" width="40" height="40" align="top" alt=""> LiDAR to CAD
 
-**Scan a room with your phone. Explore it in 3D in your browser.** Your AI agent walks you through the scan, builds the model and asks for one missing detail at a time.
+**Scan a room with your phone. Explore it in 3D.** Your AI agent builds a private page you can open in a browser. Compare the model with the scan and select a window, door or outlet to see its photo and measurements.
 
 [Explore my apartment](https://mateuszbochynski.com/en/#lidar-demo) · [How I modeled it in Rhino](https://mateuszbochynski.com/en/blog/iphone-lidar-to-rhino-apartment-model) · [Wpis po polsku](https://mateuszbochynski.com/pl/blog/od-skanu-do-rhino)
 
 ## For people
 
+### Try it without a scan
+
+[Download the example room](https://github.com/Bochyn/lidar-to-cad/releases/download/v1.0.0/room.html) and open the HTML file in your browser. Drag to rotate. Choose **Overlay** and move the slider. Use the arrows to visit six details. The room and images are fictional.
+
+![A window selected on the scan, with a matching image, opening dimensions and sill height.](docs/scan-review.png)
+
 ### Copy this into your agent
 
-Use a coding agent that can open local files and run Python. Paste this even if you haven't scanned yet.
+Use an AI agent that can read local files and run Python on your computer. You can start before you scan.
 
 ```text
-Use https://github.com/Bochyn/lidar-to-cad and follow SKILL.md.
-Guide me in my language, one step at a time. Handle setup and files.
-Show my scan and proposed model in one private, interactive 3D HTML page.
-Update it as I send corrections. Tell me what to measure on site.
-Ask before sharing anything or making the final model.
+Use https://github.com/Bochyn/lidar-to-cad at tag v1.0.0.
+Read SKILL.md. Handle setup and guide me in my language.
+Show my scan and proposed model in one private 3D page.
+Check what I already gave you. If something is missing,
+show me where and ask for one photo or measurement at a time.
+Update the same page after each reply. Keep the originals.
+Ask before sharing files or exporting the final model.
 ```
 
-The agent opens your scan in a browser. Rotate it and slide between the scan and the model. If the agent needs a better view, it will show you which wall to photograph and why. Send the photo in chat and refresh the same page after the update. Pick a window or an outlet to see its photo and measurements.
+**Starting with an iPhone that has LiDAR?** Try [Modelar](https://apps.apple.com/app/id1572844190). Scan a doorway and one corner first. Export **Point Cloud → PLY** in color. Let the agent check it before you scan the rest. Take a wide photo of each wall.
 
-![The scan overlaid on a fictional room, with the selected window, its reference image and dimensions.](docs/scan-review.png)
+**Already have a scan?** Give the agent your PLY or XYZ point cloud and tell it what to find. A sketch, photos and tape measurements help. If a desk hides the windowsill, the agent can point to that wall and ask for a side view. Send the photo in chat and refresh the same page.
 
-- **At home?** On an iPhone with LiDAR, try [Modelar](https://apps.apple.com/app/id1572844190). Walk slowly through the doorway and around the room. Keep a photo of each wall. Export **Point Cloud → PLY** with color.
-- **Already scanned?** Give your agent the folder containing your PLY or XYZ point cloud. Add any photos, a sketch or tape measurements you have. Tell it what to find.
-- **Want to try it first?** [Download the examples](https://github.com/Bochyn/lidar-to-cad/archive/refs/heads/main.zip), unzip and open `docs/home.html`. Choose a room to see its floor area and volume. Use **Download 3D** for GLB or **3DM** for Rhino. Open `docs/room.html` to explore six details. Both examples are fictional.
+### Explore more than one room
 
-![Two connected rooms with a shared doorway, combined floor area and volume.](docs/viewer.png)
+[Download the two-room example](https://github.com/Bochyn/lidar-to-cad/releases/download/v1.0.0/home.html). Switch rooms to see their floor area and volume. Choose **Download 3D** for a GLB or **3DM** for Rhino.
 
-**Download 3D** saves a GLB of the proposed walls and modeled details. If only a scan is available, you can download the displayed points. After you confirm the layout, ask for a Rhino 3DM, Blender file or simple IFC4 model. For other formats, name the app you use so your agent can check compatibility.
+![Two rooms with a shared doorway, separate downloads and combined floor area and volume.](docs/viewer.png)
 
-**Check critical dimensions on site with a tape or laser before ordering or cutting.** The first model fits a rectangular room. Your agent traces connected rooms and checks openings against your photos. Complex shapes may need custom work.
+The tool can fit a rectangular room automatically. For a connected apartment, your agent traces shared walls on the scan. Angled walls may need custom modeling. Until a model is available, you can download a sample of the points. After you confirm the layout, ask for a Rhino, Blender or basic IFC4 file.
 
-The HTML opens offline with no server. Your agent may use a cloud service. Check what it can access and keep the HTML private because it contains scan data and may include photos.
+**Check critical dimensions on site with a tape or laser before ordering or cutting.** The page works offline and contains scan data and any attached photos. Keep it private. Check which files your agent can send to its cloud provider.
+
+[Download the full kit with the field guide (ZIP)](https://github.com/Bochyn/lidar-to-cad/releases/download/v1.0.0/lidar-to-cad-1.0.0.zip) · [Mateusz Bochyński](https://mateuszbochynski.com) · [LinkedIn](https://www.linkedin.com/in/mateusz-bochy%C5%84ski/) · [X](https://x.com/M8Mateusz) · [Instagram](https://www.instagram.com/bochyn/) · [MIT License](LICENSE)
 
 ## For agents
 
-Read [SKILL.md](SKILL.md) before starting. Use Python 3.10+ and a private working folder outside this repo. Preserve the originals.
+Read [SKILL.md](SKILL.md) first. The first view needs only Python 3.10+ and its standard library. Work on copies in a private folder outside the repository. Keep the original scan and the selected release intact.
 
-1. [Check the capture](references/capture.md) and [input files](references/case.md). Confirm units and the up axis. Follow the [first-room guide](references/first-room.md) to open the first 3D view.
-2. [Assess coverage](references/quality.md), [check measurements](references/measurement.md) and [trace the layout](references/modeling.md). Ask for one useful correction at a time. Update the same view.
-3. [Link photos to details](references/viewer.md) and resolve gaps in chat. Only use `update --request-confirmation` for the final decision. Wait for the person's confirmation. [Export and reopen](references/export.md) the approved model. Keep unresolved measurements visible.
+1. **Inspect the inputs.** [Guide a new capture](references/capture.md) or [check existing files](references/case.md). Confirm units and the up axis. Follow the [first-room guide](references/first-room.md) to show the actual scan in `review.html`. Use `--home` for several connected rooms.
+2. **Lead each update.** [Assess coverage](references/quality.md), [check independent measurements](references/measurement.md), [trace the layout](references/modeling.md) and [link detail photos](references/viewer.md). Resolve what you can. Ask for one specific piece of evidence in chat, explain why and refresh the same view.
+3. **Deliver the agreed model.** Once the person has seen the current layout and wants the final files, run `python3 scripts/room_tool.py update "CASE" --request-confirmation`. Wait for their saved confirmation. [Export and reopen](references/export.md) the approved model. Report unresolved measurements.
 
-Run `python3 -m unittest discover -s tests` for the portable checks.
-
-Built by [Mateusz Bochyński](https://mateuszbochynski.com) · [LinkedIn](https://www.linkedin.com/in/mateusz-bochy%C5%84ski/) · [X](https://x.com/M8Mateusz) · [Instagram](https://www.instagram.com/bochyn/) · [MIT License](LICENSE)
+Run `python3 -m unittest discover -s tests` for the portable checks. To try the workflow without private data, use the [fictional room](examples/room/generate.py) and [connected rooms](examples/home/generate.py).

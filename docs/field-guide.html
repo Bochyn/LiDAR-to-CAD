@@ -35,11 +35,13 @@ figure{margin:16px 0}img{display:block;width:100%;height:auto}figcaption{margin-
 <main><h1>Scan one room</h1>
 <p class="lead">Paste the prompt into an agent that can run Python on your computer. It will walk you through the scan. Use the checklist below if you want to take notes.</p>
 <details id="starter"><summary>Start with your agent</summary>
-<textarea id="prompt" aria-label="Starter prompt" rows="7" readonly>Use https://github.com/Bochyn/lidar-to-cad and follow SKILL.md.
-Guide me in my language, one step at a time. Handle setup and files.
-Show my scan and proposed model in one private, interactive 3D HTML page.
-Update it as I send corrections. Tell me what to measure on site.
-Ask before sharing anything or making the final model.</textarea>
+<textarea id="prompt" aria-label="Starter prompt" rows="7" readonly>Use https://github.com/Bochyn/lidar-to-cad at tag v1.0.0.
+Read SKILL.md. Handle setup and guide me in my language.
+Show my scan and proposed model in one private 3D page.
+Check what I already gave you. If something is missing,
+show me where and ask for one photo or measurement at a time.
+Update the same page after each reply. Keep the originals.
+Ask before sharing files or exporting the final model.</textarea>
 <div class="actions"><button id="copyPrompt" type="button">Copy prompt</button><span id="copyMsg" role="status"></span></div></details>
 <figure class="model"><canvas id="sample" aria-label="Synthetic room with an open door and window" style="display:block;width:100%;height:clamp(215px,48vw,306px);cursor:grab;touch-action:pan-y"></canvas>
 <label style="display:flex;align-items:center;justify-content:center;gap:12px;font-size:14px;color:var(--dim)">Rotate <input type="range" min="0" max="360" value="28" id="angle" style="height:25px;padding:0;width:150px;accent-color:var(--blue)"></label>
@@ -98,7 +100,7 @@ Ask before sharing anything or making the final model.</textarea>
 <p id="saveMsg" role="status"></p><label for="notes"><b>Your handoff</b></label><textarea id="notes" rows="9" readonly></textarea>
 <p class="small">The brief excludes your scan and photos. The CSV stores distances in millimetres. Keep all files together in a private folder. Check your agent’s file handling and who will see your data before sharing any files.</p>
 </section></main>
-<footer>Mateusz Bochyński · <a target="_blank" rel="noopener noreferrer" href="https://github.com/Bochyn/lidar-to-cad/tree/main">LiDAR to CAD</a> · One-room field guide</footer>
+<footer>Mateusz Bochyński · <a target="_blank" rel="noopener noreferrer" href="https://github.com/Bochyn/lidar-to-cad/tree/v1.0.0">LiDAR to CAD</a> · One-room field guide</footer>
 <script>window.addEventListener('message',e=>{
  if(e.source!==window.parent || e.data?.type!=='homepage:theme')return;
  const value=e.data.theme||e.data.value;
@@ -241,7 +243,7 @@ function update(){
  intro.textContent=missing.length?'Check these items while you are there':'Field notes recorded. Geometry still needs review.';
  $('next').replaceChildren(intro,ul);
  const brief=[
-  'Clone https://github.com/Bochyn/lidar-to-cad.git at its latest numbered tag in a new folder. Read SKILL.md and follow it. My goal is a private interactive room.html. Never publish my survey.',
+  'Clone https://github.com/Bochyn/lidar-to-cad.git at tag v1.0.0 in a new folder. Read SKILL.md and follow it. My goal is a private interactive room.html. Never publish my survey.',
   'Goal: '+$('goal').value+'. Deliverables: '+$('output').value+'.',
   'Input: '+(fileType?fileType+' (sample checked only)':'file not checked')+'. Cloud units: '+($('raw').value||'unknown')+'. Up: '+($('up').value||'unknown')+'.',
   $('app').value==='existing'?'I already captured the room. Skip the trial and inspect my files first.':'If I have no scan yet, guide me through a sample export, slow overlapping passes and low views under sills and furniture.',
