@@ -32,14 +32,7 @@ def photo(folder, name, budget):
     if path.stat().st_size > min(5_000_000, budget):
         raise ValueError("Resize photo copies to ≤5 MB each, ≤60 MB combined")
     data = path.read_bytes()
-    if data.startswith(b"\xff\xd8\xff") and data.endswith(b"\xff\xd9"):
-        mime = "jpeg"
-    elif data.startswith(b"\x89PNG\r\n\x1a\n") and data.endswith(b"IEND\xaeB\x60\x82"):
-        mime = "png"
-    else:
-        raise ValueError(f"Invalid image signature: {name}")
-    if b"Exif\0\0" in data or (mime == "png" and b"eXIf" in data):
-        raise ValueError(f"Apply orientation and export a copy without EXIF first: {name}")
+    mime = review.image_type(data, name)
     return "data:image/" + mime + ";base64," + base64.b64encode(data).decode(), len(data)
 
 
@@ -60,15 +53,85 @@ def position(record, frame):
             "west":[x,y+dx,z+dz], "east":[end_x,y+dx,z+dz]}[wall]
 
 
-def inventory(case, doc, bounds, frame=None):
+def wall_detail(record, frame, openings):
+    """Reuse the reviewed aperture or measured offsets for both the marker and CAD."""
+    if not any(k in record for k in ("size_mm", "opening_id", "frame_mm")):
+        return record
+    if frame is None or any(k in record for k in ("parts", "at_mm")):
+        raise ValueError("Wall presets require a room and no custom position or parts")
+    result = dict(record)
+    if "opening_id" in record:
+        if any(k in record for k in ("wall", "offset_mm", "height_mm", "size_mm")):
+            raise ValueError("The opening already determines the wall and position")
+        gap = next((o for o in openings if o["id"] == record["opening_id"]), None)
+        if gap is None:
+            raise ValueError("Unknown opening_id. Check the reviewed survey.")
+        width = gap["width_mm"]
+        height = gap["top_mm"] - gap["bottom_mm"]
+        result.update(
+            wall=gap["wall"],
+            offset_mm=gap["at_mm"] + width / 2,
+            height_mm=gap["bottom_mm"] + height / 2,
+        )
+        if "frame_mm" not in record:
+            return result
+        trim, depth = cloud.finite(record["frame_mm"], 2)
+        if not 0 < 2 * trim < min(width, height):
+            raise ValueError("Frame must fit inside the opening")
+    else:
+        if "frame_mm" in record:
+            raise ValueError("frame_mm requires opening_id")
+        width, height, depth = cloud.finite(record["size_mm"], 3)
+    wall = result.get("wall")
+    if wall not in ("north", "south", "west", "east") or min(width, height, depth) <= 0:
+        raise ValueError("Supply a room wall and positive detail dimensions")
+    along = 0 if wall in ("north", "south") else 1
+    normal = 1 - along
+    cx = result["offset_mm"]
+    cz = result["height_mm"]
+    u, v = cx - width / 2, cx + width / 2
+    z, t = cz - height / 2, cz + height / 2
+    if (
+        u < -0.001
+        or z < -0.001
+        or v > frame[along + 3] - frame[along] + 0.001
+        or t > frame[5] - frame[2] + 0.001
+    ):
+        raise ValueError("Detail extends outside its wall")
+    start = frame[normal] if wall in ("south", "west") else frame[normal + 3] - depth
+    if start < frame[normal] or start + depth > frame[normal + 3] + 0.001:
+        raise ValueError("Detail deeper than room")
+
+    def part(a, b, low, high):
+        left, right = frame[along] + a, frame[along] + b
+        top, bottom = frame[2] + high, frame[2] + low
+        if along == 0:
+            return [left, start, bottom, right, start + depth, top]
+        return [start, left, bottom, start + depth, right, top]
+
+    if "opening_id" in record:
+        result["parts"] = [
+            part(u, u + trim, z, t),
+            part(v - trim, v, z, t),
+            part(u + trim, v - trim, t - trim, t),
+        ]
+        if gap["bottom_mm"] > 0:
+            result["parts"].append(part(u + trim, v - trim, z, z + trim))
+    else:
+        result["parts"] = [part(u, v, z, t)]
+    return result
+
+
+def inventory(case, doc, bounds, frame=None, openings=()):
     """Only copy explicitly selected fields and referenced images into the page."""
     items, photos, parts, index, seen = [], [], [], {}, set()
     budget = 60_000_000
-    if not isinstance(doc.get("items"), list) or not doc["items"]:
-        raise ValueError("Add one or more details to details.json")
+    if not isinstance(doc.get("items"), list):
+        raise ValueError("Use an items list in details.json")
     for record in doc["items"]:
         if not isinstance(record, dict):
             raise ValueError("Each item must be an object")
+        record = wall_detail(record, frame, openings)
         item = {key: text(record[key]) for key in ("id", "kind", "name", "note", "status")}
         key, status = item["id"], item["status"]
         if not re.fullmatch(r"[\w][\w.-]{0,30}", key) or key.casefold() in seen:
@@ -79,8 +142,11 @@ def inventory(case, doc, bounds, frame=None):
         item["wall"] = record.get("wall")
         if item["wall"] not in (None, "south", "north", "west", "east"):
             raise ValueError(f"{key}: invalid wall")
-        pos = item["at"] = position(record, frame)
-        if any(not bounds[i]-100 <= v <= bounds[i+3]+100 for i, v in enumerate(pos)):
+        unplaced = status == "unverified" and not any(
+            k in record for k in ("at_mm", "height_mm", "offset_mm", "parts")
+        )
+        pos = item["at"] = None if unplaced else position(record, frame)
+        if pos and any(not bounds[i]-100 <= v <= bounds[i+3]+100 for i, v in enumerate(pos)):
             raise ValueError(f"{key} lies outside the scene. Check units, origin and axes.")
         sizes = record.get("dimensions_mm", {})
         if not isinstance(sizes, dict):
@@ -148,12 +214,45 @@ def compose(case, document, shell, config, scan, frame=None):
     model = scene.validate_scene(shell)
     bounds = ([min(b.min[i] for b in model.objects) for i in range(3)] +
               [max(b.max[i] for b in model.objects) for i in range(3)])
-    items, photos, parts = inventory(case, document, bounds, frame)
+    items, photos, parts = inventory(case, document, bounds, frame, config.get("room",{}).get("openings",[]))
     enriched = {**shell, "objects": shell["objects"] + parts}
     boxes = [[b.id, b.layer, *b.min, *b.max] for b in scene.validate_scene(enriched).objects]
+    if not frame:
+        # A custom layout may have much thicker walls than the default recipe.
+        # Cut at the inside face of each outer wall. Use a slab top as the floor.
+        frame = list(bounds)
+        slabs = [b.max[2] for b in model.objects if b.layer == "Slabs"]
+        if slabs and max(slabs) < frame[5]:
+            frame[2] = max(slabs)
+        for k in (0, 1):
+            walls = [b for b in model.objects if b.layer == "Walls" and b.size[k] < b.size[1-k]]
+            low = [b.max[k] for b in walls if b.min[k] == bounds[k]]
+            high = [b.min[k] for b in walls if b.max[k] == bounds[k+3]]
+            left, right = min(low, default=bounds[k]), max(high, default=bounds[k+3])
+            if left < right:
+                frame[k], frame[k+3] = left, right
     payload = dict(title=text(document["title"]), synthetic=document.get("synthetic") is True,
-                   boxes=boxes, bounds=bounds, frame=frame or bounds,
+                   boxes=boxes, bounds=bounds, frame=frame,
                    items=items, photos=photos, **samples(scan, config, bounds))
+    requested = config.get("requested", [])
+    if not isinstance(requested, list):
+        raise ValueError("requested must be a list of detail categories")
+    found = {it["kind"].casefold() for it in items if it["status"] != "unverified"}
+    unresolved = document.get("unresolved", {})
+    if not isinstance(unresolved, dict) or any(
+        k not in requested or type(n) is not int or n < 1 for k, n in unresolved.items()
+    ):
+        raise ValueError("unresolved must map requested categories to positive integer counts")
+    pending = []
+    for k in requested:
+        if k in unresolved:
+            pending.append(f"{k} ({unresolved[k]} unresolved)")
+        elif text(k).casefold() not in found or any(
+            it["kind"].casefold() == k.casefold() and it["status"] == "unverified" for it in items
+        ):
+            pending.append(k)
+    payload["pending"] = pending
+    payload["unscaled"] = True
     return payload, enriched
 
 
@@ -169,7 +268,13 @@ def pack(case, data, shell):
     if room:
         frame = [data["sections"][room[axis]][end] for end in ("low_mm", "high_mm") for axis in "xyz"]
     doc = scene.read_record(case / "details.json")
-    return compose(case, doc, shell, data["config"], review.inputs(case)[1], frame)
+    payload, solids = compose(case, doc, shell, data["config"], review.inputs(case)[1], frame)
+    payload["unscaled"] = not (data.get("scale") or {}).get("check_count")
+    if room:
+        worst = max((data["sections"][room[k]] for k in "xyz"), key=lambda s:s["mad_mm"])
+        if worst["mad_mm"] > 20:
+            payload["check"] = f"Check {worst['axis'].upper()} on site. Spread across patches (MAD) {worst['mad_mm']:.0f} mm."
+    return payload, solids
 
 
 def demo_html():
@@ -193,10 +298,20 @@ def create(case, out, model=None, scene_out=None):
     if receipt.get("review_id") != data["review_id"]:
         raise ValueError("The scan or survey changed. Repeat the review.")
     build.verify(data, receipt["decision"])
+    if not (model / "scene.json").is_file():
+        raise ValueError("Only a section was reviewed. Add measured sections and a room recipe "
+                         "or supply an aligned custom scene before packing the viewer.")
     shell = scene.read_record(model / "scene.json")
+    if ("room" in data["config"] or "layout" in data["config"]) and shell != build.room_scene(data):
+        raise ValueError("The room model does not match the reviewed geometry. Rebuild the scene.")
     if shell.get("review_id") != data["review_id"]:
         raise ValueError("Use the model from the same review")
     payload, enriched = pack(case, data, shell)
+    if review.inventory_id(case) != data["inventory_id"]:
+        raise ValueError("Inventory changed during packing. Retry.")
+    if receipt.get("inventory_id") != data["inventory_id"]:
+        payload["changed"] = True
+        print("Details or photos changed after the geometry review. Check the inventory again.")
     if review.fingerprint(review.inputs(case)) != data["review_id"]:
         raise ValueError("Inputs changed during packing. Repeat the review.")
     scene.check_new_output(out, ".html")
@@ -204,6 +319,8 @@ def create(case, out, model=None, scene_out=None):
         scene.publish_new_file(scene_out, ".json", lambda tmp: tmp.write_text(
             json.dumps(enriched, indent=2, allow_nan=False) + "\n", encoding="utf-8"))
     save(out, render(payload))
+    if payload["pending"]:
+        print("Still to locate:", ", ".join(payload["pending"]))
     print(f'{len(payload["items"])} items, {len(payload["photos"])} images, '
           f'{payload["count"]:,} of {payload["total"]:,} points. Keep this page private.')
 
@@ -213,6 +330,7 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--demo", action="store_true", help="Use only the bundled fictional example")
     source.add_argument("case", nargs="?", type=Path)
+    parser.add_argument("--approval", type=Path, help="Build and pack a new model from the human review download")
     parser.add_argument("--out", type=Path, help="New HTML path, default CASE/room.html or ./room.html")
     parser.add_argument("--model", type=Path, help="Folder from build.py, default CASE/model")
     parser.add_argument("--scene-out", type=Path, help="Optional new JSON scene with detail solids for CAD")
@@ -220,10 +338,15 @@ def main():
     out = args.out or (args.case or Path.cwd()) / "room.html"
     try:
         if args.demo:
-            if args.model or args.scene_out:
+            if args.model or args.scene_out or args.approval:
                 parser.error("--demo only accepts --out")
             save(out, demo_html())
         else:
+            if args.approval:
+                scene.check_new_output(out, ".html")
+                model = args.model or args.case / "model"
+                build.build(args.case, args.approval, model, require_geometry=True)
+                args.scene_out = args.scene_out or model / "detailed.json"
             create(args.case, out, args.model, args.scene_out)
     except (OSError, ValueError, TypeError, IndexError, KeyError, OverflowError, csv.Error, struct.error) as exc:
         parser.error(str(exc))

@@ -2,7 +2,7 @@
 
 **Scan one room. Give the files to your agent. Open `room.html` and walk through the details.**
 
-[Download the example and field guide (ZIP)](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.2.1.zip) · [Copy the prompt](#copy-this-into-your-agent) · [What to capture](references/capture.md)
+[Download the example and field guide (ZIP)](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.3.0.zip) · [Copy the prompt](#copy-this-into-your-agent) · [What to capture](references/capture.md)
 
 Unzip the folder and open `docs/room.html` in a desktop browser. Press **←** and **→** to move between the window, sill, outlets, door and switch. Select **Outlet** to see two plates. Pick **G01**, try **Close-up**, then drag the slider from the model to the original points. Both layers share the same camera. Each of the two views shows the same plate. All demo images are rendered.
 
@@ -10,52 +10,54 @@ Unzip the folder and open `docs/room.html` in a desktop browser. Press **←** a
 
 I built this workflow while surveying an apartment with an iPhone, a tape measure and an AI coding agent. I wanted to click any fitting in my model and get back to the photo and measurement I used to place it.
 
-This repository contains the MIT-licensed skill, local tools and a **fictional room** with rendered reference images. Python 3.10+ and a browser are enough to generate and use the viewer. You can also export editable solids to Blender or Rhino. There is no hosted service, telemetry or API key in the tools. Your scanning app and coding agent are your choice.
+This repository contains the MIT-licensed skill, local tools and a **fictional room** with rendered reference images. Python 3.10+ and a browser are enough to generate and use the viewer. Optional exports include Blender, Rhino and a simple IFC4 coordination model. There is no hosted service, telemetry or API key in the tools. Your scanning app and coding agent are your choice.
 
 ## Copy this into your agent
 
 Use a coding agent that can run Python and read local files. Give it a new private folder **outside the repository**. Your agent prepares the files and runs the commands.
 
 ```text
-Clone https://github.com/Bochyn/lidar-to-cad.git at tag v0.2.1 into a
+Clone https://github.com/Bochyn/lidar-to-cad.git at tag v0.3.0 into a
 new folder if needed. Read SKILL.md and follow it. I want a private,
 standalone room.html like the example. Work on copies. Ask before
 sending anything to another service. Never publish my survey.
 
-Start with one room. Ask where my files are, what I want to inspect and
+Start with one room. Ask where my files are, what I want marked and
 whether I am still there. If I have no scan, guide me through a trial
 point cloud export. Ask for my dimensioned sketch, tape or laser readings,
-wall photos and close-ups. Identify the most useful missing evidence.
+wall photos and close-ups. Use what I already have. For an existing
+cloud, verify units and up direction. Run scripts/prepare.py, inspect
+the actual photos and locate the items I requested. If evidence is
+missing, ask one specific question. Keep unresolved items visible.
 
 Show me the plan on the scan or a scan-only section. Highlight the
 openings and the largest measurement discrepancy in mm. Wait for my own
-approval.json. Then build the model and link my window, door, sill,
-outlets, switches and any other requested items to their photos and
-dimensions. Use references/viewer.md to create details.json yourself.
+approval.json. Then build the model and link only the details I asked
+for to their photos and dimensions. Use references/viewer.md to create details.json yourself.
 
 Generate room.html. Verify that I can step through the items, zoom a
 photo and compare the plan, model and point cloud. Explain uncertainties.
-Only export CAD files if I ask.
+Offer Blender, Rhino or basic IFC4 only if I ask for an export.
 ```
 
 Already cloned? Point your agent at [SKILL.md](SKILL.md). Keep this folder together for tools that discover skills by directory. Start with the available evidence. Your agent can write the additional code for an unusual room.
 
 ## What to bring back
 
-Open `docs/field-guide.html` from the [unzipped kit](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.2.1.zip) in a browser. Check a sample export, record your readings and save a personal prompt and CSV before closing the page. The form keeps your input in memory only.
+Open `docs/field-guide.html` from the [unzipped kit](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.3.0.zip) in a browser. Check a sample export, record your readings and save a personal prompt and CSV before closing the page. The form keeps your input in memory only.
 
 1. **Point cloud.** On a LiDAR-equipped iPhone try [Modelar](https://apps.apple.com/app/id1572844190) for a free point cloud export, or use [LiDAR Scanner](https://github.com/Dominik-Hagmann/lidar-scanner-ios) for an open-source capture route that requires a Mac and Xcode. Already using [Polycam](https://learn.poly.cam/hc/en-us/articles/27756102599572-What-File-Types-Can-Polycam-Export)? Check your plan for point cloud export. Try a corner and a doorway first. Select **Point Cloud → PLY** with RGB if possible, or plain XYZ. Confirm units and the up axis. The first two options are based on their published export capabilities. Check your actual file before committing to a full scan.
 2. **Sketch and measurements.** Mark the entrance, door swing and both ends of each reading. Measure width and depth at two different locations each. Save one pair for independent checks. Add the room height and measurement height.
 3. **Pictures.** Shoot each wall and the details you want. Measure a fitting's centre from a named corner and the floor. A point cloud may show a flat wall where a socket sits. Without photos the viewer can still show a target with its evidence limitations.
 
-The supplied builder models a rectangular room from sections and openings specified by the agent. The agent identifies fixtures, links photographs and handles other layouts. See [viewer inputs](references/viewer.md) and [modeling limits](#scope).
+For one room the builder uses opposing surfaces and openings specified by the agent. For steps or returns in plan the agent can trace the walls and slab as separate boxes for your review. The agent identifies fixtures, links photographs and handles other layouts. See [viewer inputs](references/viewer.md) and [modeling limits](#scope).
 
 ## Try it without scanning anything
 
 Generate the standalone example from the included inputs. The result is the same page as [docs/room.html](docs/room.html).
 
 ```sh
-git clone --branch v0.2.1 --depth 1 https://github.com/Bochyn/lidar-to-cad.git
+git clone --branch v0.3.0 --depth 1 https://github.com/Bochyn/lidar-to-cad.git
 cd lidar-to-cad
 python3 scripts/viewer.py --demo
 ```
@@ -89,7 +91,7 @@ Open `work/demo/room.html`. The viewer can also package a real case with photos 
 
 ## Optional CAD files
 
-Pick either export, or run both. For the Rhino file, use a Python environment with `rhino3dm` installed. For Blender, use Blender's command-line executable. See [setup and verification](references/export.md) for platform paths and a virtual environment.
+Choose the exports you need. For [IFC4](references/export.md#simple-ifc4), use a Python environment with IfcOpenShell. For the Rhino file, use a Python environment with `rhino3dm` installed. For Blender, use Blender's command-line executable. See [setup and verification](references/export.md) for platform paths and a virtual environment.
 
 ```sh
 python3 scripts/export_rhino.py work/demo/model/scene.json work/demo/model/room.3dm
@@ -105,6 +107,26 @@ For **26 solids** including the fixture and trim boxes, use `detailed.json` in p
 
 ## Bring your own room
 
+**You bring the files. Your agent runs the commands.** A scan without photos or tape readings is enough for a first look. Name the details you want. Examples include an outlet beside a bed, a duct or a stain on plaster. Your agent should locate each one with evidence or tell you what would establish its position. Unknown locations stay off the map.
+
+For a new single-room scan in metres with Z up, the agent can start with one command. Replace the filename, units, axis and requested categories with the actual inputs.
+
+```sh
+python3 scripts/prepare.py ../Bedroom.PLY ../my-room --units m --up z --want Door --want Outlet --want Radiator
+```
+
+Open the resulting review locally. The script proposes an orientation, a cut height and, where opposing patches support it, a rectangular shell. The agent checks the faces, adds openings, photos and measurements and updates the review. Check the entrance and the proposed spans. Use **Request changes** for a mismatch. Only you should choose **Save approval**.
+
+After you return the downloaded decision, the agent can build the reviewed layout, your page and the detailed export scene at once.
+
+```sh
+python3 scripts/viewer.py ../my-room --approval ../approval.json
+```
+
+Open `room.html` inside `my-room`. Use `my-room/model/detailed.json` for [all three exports](references/export.md). When the room has a recess, ask to see the [traced layout](references/modeling.md#trace-a-stepped-outline) before you agree. To help with an uncertain location, choose **Point cloud**, tap the surface, then rotate the room to check it. Send the XYZ reading and a label to the agent. See the [walkthrough](references/first-room.md) for missing evidence, corrections and repeat runs.
+
+### Existing case
+
 The person supplies the survey. The agent creates a working copy, finds the wall bands, prepares the measurements and proposes landmarks. For a manual run, put `scan.ply` or `scan.xyz` and `survey.json` in a new private folder outside this repo such as `../my-room/`. Add `plan.png` or `plan.jpg` and `measurements.csv` if available.
 
 ```sh
@@ -119,13 +141,13 @@ python3 scripts/review.py ../my-room
 | Should I rescale the entire scan? | [Independent checks](references/measurement.md) · [Example CSV](examples/room/measurements.csv) |
 | What about several rooms, sills, switches and outlets? | [Project-specific modeling](references/modeling.md) |
 | How do I link my photos and add a new type of detail? | [Viewer and inventory](references/viewer.md) |
-| How do I verify the delivered file? | [Rhino and Blender handoff](references/export.md) |
+| How do I verify the delivered file? | [Rhino, Blender and IFC handoff](references/export.md) |
 
 ## Scope
 
-**Reusable tools.** The review supports a horizontal slice, landmark registration, opposing wall patches and held-out scale checks. The room builder handles one axis-aligned rectangular interior with a floor and rectangular openings. It uses measured sections plus an explicit room recipe. The exporters support collections of axis-aligned solids.
+**Reusable tools.** The review supports a horizontal slice, landmark registration, opposing wall patches and held-out scale checks. The room builder handles one axis-aligned rectangular interior with a floor and rectangular openings. It uses measured sections plus an explicit room recipe. A second path accepts a traced set of orthogonal walls and slabs. You can check the cut through these solids before the build. The exporters support collections of axis-aligned solids.
 
-**Agent work.** For an irregular or multi-room apartment, the skill guides the agent through the decisions and extra code required for that particular scan. Without a room recipe the build step writes a verified survey record only. Automatic recognition of arbitrary layouts and fixtures is outside the supplied scripts.
+**Agent work.** For an irregular or multi-room apartment, the skill guides the agent through the decisions and extra code required for that particular scan. With neither `room` nor `layout` the build step writes a verified survey record only. Automatic recognition of arbitrary layouts and fixtures is outside the supplied scripts.
 
 **Your decision.** A drawing can line up beautifully while a wall measurement is wrong. Approval records your interpretation of the supplied evidence. Verify critical clearances and fabrication dimensions on site. The example's 35 mm threshold only applies to its drawing landmarks.
 

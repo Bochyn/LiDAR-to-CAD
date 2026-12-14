@@ -1,6 +1,6 @@
 # Export and handoff
 
-The two writers consume the same reviewed `scene.json`. They also work with agent-generated files following this contract. The writers check geometry and provenance. The earlier review step establishes human consent.
+The three writers consume the same reviewed `scene.json`. They also work with agent-generated files following this contract. The writers check geometry and provenance. The earlier review step establishes human consent.
 
 ```json
 {
@@ -24,11 +24,11 @@ Use local, axis-aligned boxes with finite millimetre bounds. Names are unique ig
 
 ## Rhino 8 file
 
-Use a Python environment containing `rhino3dm`. Tested with Python 3.12 and `rhino3dm==9.2.0`. On macOS or Linux, run these commands from the repository root to install the dependency in a project environment and export the example.
+Use a Python environment containing `rhino3dm`. Verified with rhino3dm 8.35 and 9.2. On macOS or Linux, run these commands from the repository root to install the dependency in a project environment and export the example.
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install rhino3dm==9.2.0
+.venv/bin/python -m pip install rhino3dm==8.35.0
 .venv/bin/python scripts/export_rhino.py work/demo/model/scene.json work/demo/model/room.3dm
 ```
 
@@ -50,3 +50,15 @@ Run in a separate process. This creates a fresh scene with one metre per Blender
 - Recheck units, IDs, layer membership, solid closure, world bounds and `lidar_to_cad.*` attributes after reopening. The helpers check these against the scene file. For custom geometry, supply equivalent checks.
 - Inspect an overhead view and cuts at the openings. Check shared walls for duplicate solids, confirm clear dimensions and compare a representative set of modeled faces with the points. Record coverage and outliers. Check important features against independent measurements. Separate file fidelity, model-to-scan distance and physical accuracy.
 - Report uncertainties, which views were inspected, and the next few measurements that would change the result. Review metadata and identifying geometry before any public release.
+
+## Simple IFC4
+
+For a coordination file use a separate Python environment. Verified with Python 3.12 and IfcOpenShell 0.9.0.post1. Keep the HTML usable even when an optional exporter is unavailable.
+
+```sh
+python3 -m venv .ifc
+.ifc/bin/python -m pip install ifcopenshell==0.9.0.post1
+.ifc/bin/python scripts/export_ifc.py CASE/model/detailed.json CASE/room.ifc
+```
+
+On Windows use `.ifc\Scripts\python.exe`. Substitute `scene.json` to export only the shell. The file contains a single site, building and storey, millimetre project units and separate extruded solids. Layers `Walls` and `Slabs` become `IfcWall` and `IfcSlab`. Other solids use `IfcBuildingElementProxy`. A marker without a solid stays in the HTML. Per-part evidence and review IDs are in `LiDAR_to_CAD`. Gaps are modeled by splitting panels. This is a geometric exchange model without parametric doors, window families or opening relationships. The writer reopens IFC4, triangulates the exported products and checks placement, dimensions, volume, classification, containment and properties before publishing a new file.

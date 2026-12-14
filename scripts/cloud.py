@@ -18,7 +18,7 @@ def ply(stream, color=False):
     fmt, count, element = None, None, None
     props = {}
     for _ in range(4096):
-        parts = stream.readline(8192).decode("ascii").split()
+        parts = stream.readline(8192).decode("utf-8", errors="replace").split()
         if not parts:
             raise ValueError("Incomplete PLY header")
         if parts[0] == "end_header":
@@ -27,6 +27,8 @@ def ply(stream, color=False):
             fmt = parts[1]
         elif parts[0] == "element":
             element = parts[1]
+            if element == "face" and int(parts[2]) > 0:
+                raise ValueError("This PLY is a mesh. Export a point cloud or convert a copy and document the sampling.")
             if count is None:
                 if element != "vertex":
                     raise ValueError("Export a vertex-first PLY")
@@ -41,6 +43,8 @@ def ply(stream, color=False):
         raise ValueError("Oversized PLY header")
     if not count or count < 0 or not {"x", "y", "z"} <= props.keys():
         raise ValueError("Expected vertices with x, y, z")
+    if any(k.startswith(("f_dc_", "f_rest_")) for k in props) or {"rot_0", "scale_0"} <= props.keys():
+        raise ValueError("This PLY looks like a Gaussian splat. Export a measured point cloud.")
     xyz = [list(props).index(k) for k in "xyz"]
     channels = ("red", "green", "blue")
     if color and all(props.get(k) == "B" for k in channels):

@@ -46,6 +46,8 @@ main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(295px,1fr);gap:cl
 canvas{width:100%;height:100%;position:absolute;inset:0;display:block;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
 #points{pointer-events:none;opacity:0}
+#pick{position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:15px;height:15px;border:3px solid #fff;box-shadow:0 0 0 2px #202636;border-radius:50%;background:#df621f;z-index:4}
+#reading{margin:.5em 0;user-select:text;overflow-wrap:anywhere}
 .mark{min-height:28px;width:28px;position:absolute;transform:translate(-50%,-50%);background:transparent}
 .mark:before{content:'';position:absolute;inset:8px;background:#2855b4;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 5px #112b534f}
 .mark[aria-current=true],.mark:hover,.mark:focus{z-index:2}
@@ -91,6 +93,7 @@ footer{margin-top:22px;border-top:1px solid var(--line);padding-top:13px;font-si
 <body>
 <noscript>Open this file in a browser with JavaScript enabled. The model and photos are embedded.</noscript>
 <header><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/><path d="m6 9 6-3 6 3v6l-6 3-6-3zM6 9l6 3 6-3m-6 3v6"/></svg><span id="title"></span></b><div class="group"><span id="source"></span><button id="theme" aria-label="Switch color theme">◐</button></div></header>
+<p id="outstanding" role="status" hidden></p>
 <nav aria-label="Details">
 <button class="arrow" id="prev" aria-label="Previous detail">←</button>
 <div id="place"><span id="count"></span><select id="choose" aria-label="Choose a detail"></select></div>
@@ -101,9 +104,10 @@ footer{margin-top:22px;border-top:1px solid var(--line);padding-top:13px;font-si
 <div class="tools"><div class="group" id="modes">
 <button id="plan">Plan</button><button id="model">Model</button><button id="scan">Point cloud</button>
 </div><div class="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit room</button><button id="plus" aria-label="Zoom in">+</button></div></div>
-<div id="stage"><canvas id="geometry" aria-label="Room model. Drag to rotate."></canvas><canvas id="points" aria-label="LiDAR points"></canvas></div>
+<div id="stage"><canvas id="geometry" aria-label="Room model. Drag to rotate."></canvas><canvas id="points" aria-label="LiDAR points"></canvas><span id="pick" hidden></span></div>
 <div class="mix"><span>Model</span><input id="mix" aria-label="Blend from model to point cloud" type="range" min="0" max="100" value="0"><span>Point cloud</span></div>
 <div class="caption"><span id="hint">Drag to orbit · Select a marker</span><span id="sample"></span></div>
+<p id="reading" class="mono" role="status" hidden></p>
 </section>
 <section id="evidence" aria-label="Evidence">
 <div class="tools"><div class="group"><button id="wide">Full view</button><button id="crop">Close-up</button></div>
@@ -137,6 +141,13 @@ document.title=data.title+' · LiDAR to CAD';
 $('source').textContent=data.synthetic?'Synthetic example':'Private survey';
 $('foot').textContent=data.synthetic?'Fictional room · All reference images are renders.':'Contains private images and a sample of the survey. Keep this file local.';
 $('sample').textContent=fmt(data.count)+' points · '+(data.colored?'RGB':'monochrome');
+const notices=[];
+if(data.unscaled)notices.push('No independent scale check.');
+if(data.changed)notices.push('Details or photos changed after the geometry review. Check the inventory again.');
+if(data.check)notices.push(data.check);
+if(data.pending?.length)notices.push('Still to locate: '+data.pending.join(', ')+'.');
+$('outstanding').hidden=!notices.length;
+$('outstanding').textContent=notices.join(' ');
 const raw=Uint8Array.from(atob(data.cloud),c=>c.charCodeAt(0));
 const buf=new DataView(raw.buffer), cloud=new Float32Array(data.count*3), colors=new Uint32Array(data.count);
 for(let i=0;i<data.count;i++){
@@ -150,18 +161,26 @@ const span=mid.map((v,i)=>2*(v-frame[i]));
 const radius=Math.hypot(...span);
 const deg=Math.PI/180;
 function orientation(it){
+  if(!it.at)return 29;
   const [x,y]=it.at;
   const distances=[Math.abs(frame[4]-y),Math.abs(frame[3]-x),Math.abs(frame[1]-y),Math.abs(frame[0]-x)];
   const side=it.wall||['north','east','south','west'][distances.indexOf(Math.min(...distances))];
   return {north:0,east:-90,south:180,west:90}[side]+29;
 }
-let view=[orientation(items[0]),31,...mid,1];
+const empty=items.length===0;
+const overview={at:mid,photos:[],wall:'north'};
+let view=[orientation(items[0]||overview),31,...mid,1];
 const parts=new Map();
 items.forEach((it,i)=>it.parts.forEach(name=>parts.set(name,i)));
 const boxes=data.boxes.map(([id,layer,...b])=>({id,layer,b,item:parts.get(id)}));
 const corners=b=>Array.from({length:8},(_,j)=>b.slice(0,3).map((v,i)=>j&(1<<i)?b[i+3]:v));
 const faces=[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]];
 
+let picked=null, pointer=null;
+function resetPick(){
+  picked=null;
+  $('reading').hidden=$('pick').hidden=true;
+}
 // Rasterize both layers in the same orthographic view, including on machines without WebGL.
 function draw(){
   const stage=$('stage'), w=stage.clientWidth, h=stage.clientHeight;
@@ -248,6 +267,13 @@ function draw(){
   }
   ctx.putImageData(pixels,0,0);
   ink.fill(0);depth.fill(-Infinity);
+  // Read only the nearest visible pixel on a tap, so a hidden point cannot win.
+  const cursor=pointer;
+  let hit=-1, radius2=0;
+  if(cursor){
+    radius2=(7*ratio)**2;
+    cursor[0]=Math.floor(cursor[0]*W);cursor[1]=Math.floor(cursor[1]*H);
+  }
   const dot=Math.max(1,Math.min(5,Math.round(scale*12)));
   for(let i=0;i<colors.length;i++){
     const x=cloud[i*3],y=cloud[i*3+1],z=cloud[i*3+2];
@@ -257,12 +283,31 @@ function draw(){
     for(let j=-dot;j<=dot;j++)for(let k=-dot;k<=dot;k++){
       if(j*j+k*k>dot*dot+.6)continue;
       const at=(v+j)*W+u+k;
-      if(p[2]>depth[at]){ink[at]=colors[i];depth[at]=p[2]}
+      if(p[2]<=depth[at])continue;
+      ink[at]=colors[i];depth[at]=p[2];
+      if(cursor){
+        const d=(u+k-cursor[0])**2+(v+j-cursor[1])**2;
+        if(d<=radius2){hit=i;radius2=d}
+      }
     }
   }
   dots.putImageData(pixels,0,0);
+  if(cursor){
+    pointer=null;
+    picked=hit<0?null:Array.from(cloud.subarray(3*hit,3*hit+3));
+    $('reading').hidden=false;
+    $('reading').textContent=picked?
+      'Scan sample · XYZ ['+picked.map(Math.round).join(', ')+'] mm. Rotate to check. Send these coordinates with a label to your agent.':
+      'No point here. Try a denser spot or another view.';
+  }
+  $('pick').hidden=!picked;
+  if(picked){
+    const [x,y]=screen(picked);
+    $('pick').style.left=x/W*100+'%';$('pick').style.top=y/H*100+'%';
+  }
   stage.classList.toggle('tight',!plan&&view[5]>4);
   markers.forEach((m,i)=>{
+    if(!items[i].at){m.hidden=true;return}
     const [x,y]=screen(items[i].at);
     const [u,v]=items[i].at;
     m.hidden=!subset.includes(items[i])||x<0||x>W||y<0||y>H||(!plan&&near(u,v,u,v));
@@ -287,6 +332,8 @@ function move(goal){
 }
 let blendMotion=0;
 function blend(value){
+  if(value!==100||plan)resetPick();
+  $('hint').textContent=plan?'Select a marker · Horizontal section':value===100?'Drag to orbit · Tap for XYZ':'Drag to orbit · Select a marker';
   $('mix').value=value;
   $('geometry').style.opacity=1-value/100;
   $('points').style.opacity=value/100;
@@ -297,7 +344,6 @@ function blend(value){
 function mode(which){
   cancelAnimationFrame(blendMotion);
   plan=which==='plan';
-  $('hint').textContent=plan?'Select a marker · Horizontal section':'Drag to orbit · Select a marker';
   draw();
   const start=performance.now(),from=Number($('mix').value),to=which==='scan'?100:0;
   function tick(now){
@@ -311,7 +357,8 @@ for(const type of ['plan','model','scan'])$(type).onclick=()=>mode(type);
 $('mix').oninput=e=>{cancelAnimationFrame(blendMotion);blend(+e.target.value)};
 let focus=false;
 function aim(){
-  const it=items[index];
+  const it=items[index]||overview;
+  if(!it.at){move([29,31,...mid,1]);return}
   const own=boxes.filter(o=>o.item===index);
   const reach=own.length?Math.max(...own.flatMap(o=>o.b.map((x,k)=>Math.abs(x-it.at[k%3])))):220;
   const zoom=focus?Math.max(1.3,Math.min(14,radius/Math.max(505,reach*2.7))):1;
@@ -320,12 +367,12 @@ function aim(){
 function zoomBy(multiplier){
   if(plan)mode('model');
   focus=true;
-  const it=items[index];
-  move([view[0],view[1],...it.at,Math.max(1,Math.min(14,view[5]*multiplier))]);
+  const it=items[index]||overview;
+  move([view[0],view[1],...(picked||it.at||mid),Math.max(1,Math.min(14,view[5]*multiplier))]);
 }
 $('plus').onclick=()=>zoomBy(1.65);
 $('minus').onclick=()=>view[5]<=1.65?$('fit').click():zoomBy(1/1.65);
-$('fit').onclick=()=>{focus=false;aim()};
+$('fit').onclick=()=>{resetPick();focus=false;aim()};
 let drag=null;
 $('geometry').onpointerdown=e=>{
   if(plan)return;
@@ -339,16 +386,23 @@ $('geometry').onpointermove=e=>{
   view[1]=Math.max(4,Math.min(86,drag[3]+(e.clientY-drag[1])*.35));
   draw();
 };
+$('geometry').onpointerup=e=>{
+  if(!drag||plan||$('mix').value!=='100'||Math.hypot(e.clientX-drag[0],e.clientY-drag[1])>4)return;
+  const r=e.target.getBoundingClientRect();
+  pointer=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];
+  draw();
+};
 $('geometry').onlostpointercapture=()=>drag=null;
 $('geometry').onwheel=e=>{
   if(plan||e.ctrlKey)return;
   e.preventDefault();cancelAnimationFrame(motion);
   const f=Math.max(1,Math.min(14,view[5]*Math.exp(-e.deltaY*.0025)));
   focus=f>1.01;
-  view=[view[0],view[1],...(focus?items[index].at:mid),f];draw();
+  view=[view[0],view[1],...(focus?(picked||items[index]?.at||mid):mid),f];draw();
 };
 
 function positionPhoto(){
+  if(empty)return;
   const photo=$('photo'), parent=$('image'), shot=items[index].photos[picture];
   if(!shot||!photo.naturalWidth||photo.hidden)return;
   const w=parent.clientWidth, h=parent.clientHeight;
@@ -366,11 +420,11 @@ function positionPhoto(){
 function evidence(){
   const it=items[index], shots=it.photos, img=$('photo');
   $('absent').hidden=!!shots.length;
-  $('absent').textContent='No photo for this detail';
+  $('absent').textContent=it.at?'No photo. Close-up zooms to the 3D location.':'No photo or 3D location yet.';
   img.hidden=true;
   $('cross').setAttribute('hidden','');
   $('frames').hidden=shots.length<2;
-  $('wide').disabled=$('crop').disabled=!shots.length;
+  $('wide').disabled=$('crop').disabled=!shots.length&&!it.at;
   $('frame').textContent=(picture+1)+' / '+shots.length;
   $('wide').setAttribute('aria-pressed',!closeUp);
   $('crop').setAttribute('aria-pressed',closeUp);
@@ -390,8 +444,9 @@ function focusDetail(on){
 }
 $('wide').onclick=()=>focusDetail(false);
 $('crop').onclick=()=>focusDetail(true);
-$('image').onclick=()=>{if(items[index].photos.length)focusDetail(!closeUp)};
+$('image').onclick=()=>{if(!empty)focusDetail(!closeUp)};
 function stepPhoto(d){
+  if(empty)return;
   const n=items[index].photos.length;
   if(n){picture=(picture+d+n)%n;evidence()}
 }
@@ -411,10 +466,10 @@ function button(it,i,pin){
 const markers=items.map((it,i)=>button(it,i,true));
 const labels=items.map((it,i)=>button(it,i,false));
 function select(it,animate=true){
-  index=items.indexOf(it);picture=0;
+  resetPick();index=items.indexOf(it);picture=0;
   $('choose').value=String(index);
   $('count').textContent=String(subset.indexOf(it)+1).padStart(2,'0')+' / '+String(subset.length).padStart(2,'0');
-  $('meta').textContent=it.id+' · '+it.status+(it.wall?' · '+it.wall+' wall':'')+
+  $('meta').textContent=it.id+' · '+it.status+(!it.at?' · not located':'')+(it.wall?' · '+it.wall+' wall':'')+
     (it.photos.length?' · '+(data.synthetic?'render':'photo'):'');
   $('note').textContent=it.note;
   $('dims').replaceChildren();
@@ -443,7 +498,7 @@ for(const k of new Set(items.map(it=>it.kind)))
   $('filter').add(new Option(k+' ('+items.filter(it=>it.kind===k).length+')',k));
 $('filter').onchange=()=>filter(true);
 $('choose').onchange=e=>select(items[+e.target.value]);
-function step(d){select(subset[(subset.indexOf(items[index])+d+subset.length)%subset.length])}
+function step(d){if(!empty)select(subset[(subset.indexOf(items[index])+d+subset.length)%subset.length])}
 $('prev').onclick=()=>step(-1);
 $('next').onclick=()=>step(1);
 window.addEventListener('keydown',e=>{
@@ -461,6 +516,16 @@ $('image').addEventListener('touchend',e=>{
 new ResizeObserver(()=>{draw();positionPhoto()}).observe(document.body);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
 blend(0);
-filter(false);
+if(empty){
+  document.querySelector('nav').hidden=$('inventory').hidden=$('frames').hidden=$('image').hidden=true;
+  $('evidence').querySelector('.tools').hidden=true;
+  $('meta').textContent='Room overview';
+  $('note').textContent='No details located yet. Mark the wall and measure each centre from a named corner and the floor. Ask your agent to link the photos.';
+  for(const [i,name] of ['X span','Y span','Z span'].entries()){
+    const row=el('div'),label=el('dt'),measure=el('dd');
+    label.textContent=name;measure.textContent=fmt(span[i])+' mm';row.append(label,measure);$('dims').append(row);
+  }
+  draw();
+}else filter(false);
 </script>
 </body></html>

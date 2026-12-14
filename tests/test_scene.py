@@ -5,6 +5,7 @@ Run from the repository root:
 """
 
 import copy
+import importlib.util
 import json
 import os
 import sys
@@ -43,6 +44,17 @@ def scene_with(**changes):
 
 
 class ValidSceneTests(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("rhino3dm"), "optional rhino3dm")
+    def test_rhino_round_trip(self):
+        import export_rhino
+
+        with tempfile.TemporaryDirectory() as root:
+            spec = Path(root) / "scene.json"
+            spec.write_text(json.dumps(VALID))
+            out = Path(root) / "room.3dm"
+            export_rhino.export(spec, out)
+            export_rhino.check_model(str(out), sc.validate_scene(VALID))
+
     def test_valid_scene_is_parsed(self):
         scene = sc.validate_scene(VALID)
         self.assertEqual(scene.review_id, "review-1")

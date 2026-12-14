@@ -12,6 +12,7 @@ from pathlib import Path
 from check_scale import compare, positive
 from cloud import finite, survey
 from scene import read_record
+from room import room_scene
 
 HERE = Path(__file__).resolve().parent
 
@@ -46,6 +47,45 @@ def fingerprint(paths):
                     block.update(chunk)
             digest.update(path.name.encode() + b"\0" + block.digest())
     return digest.hexdigest()
+
+
+def check_metadata(data, name):
+    if any(k in data for k in (b"Exif\0\0", b"eXIf", b"ns.adobe.com/x", b"XML:com.adobe.xmp", b"<x:xmpmeta")):
+        raise ValueError(f"Apply orientation and export a copy without EXIF or XMP first: {name}")
+
+
+def image_type(data, name):
+    if data.startswith(b"\xff\xd8\xff") and data.endswith(b"\xff\xd9"):
+        mime = "jpeg"
+    elif data.startswith(b"\x89PNG\r\n\x1a\n") and data.endswith(b"IEND\xaeB\x60\x82"):
+        mime = "png"
+    else:
+        raise ValueError(f"Invalid image signature: {name}")
+    check_metadata(data, name)
+    return mime
+
+
+def inventory_id(case):
+    """Fingerprint only referenced copies. The geometry review remains valid after edits."""
+    path = case / "details.json"
+    if not path.is_file():
+        return None
+    photos = case / "photos"
+    if path.is_symlink() or photos.is_symlink():
+        raise ValueError("Use local copies of the inventory and photos")
+    names = set()
+    for item in read_record(path).get("items", []):
+        if not isinstance(item, dict):
+            raise ValueError("Each item must be an object")
+        for shot in item.get("photos", []):
+            name = shot.get("file") if isinstance(shot, dict) else None
+            if not isinstance(name, str) or Path(name).name != name or name in ("", ".."):
+                raise ValueError("Expected a local photo filename")
+            copy = photos / name
+            if copy.is_symlink() or not copy.is_file() or copy.stat().st_size > 5_000_000:
+                raise ValueError(f"Expected a local photo copy up to 5 MB: {name}")
+            names.add(name)
+    return fingerprint([path, *(photos / name for name in sorted(names))])
 
 
 def validate_anchors(anchors):
@@ -117,19 +157,44 @@ def opening_overlay(data):
         data["openings"].append({"id":o["id"], "line":line, "hits":hits})
 
 
+def axis_note(config, sections):
+    note = f"Source units {config['units']}. Up axis {config['up'].upper()}."
+    if "room" in config:
+        lengths = []
+        for k in "xyz":
+            section = sections[config["room"][k]]
+            lengths.append(round(section["high_mm"] - section["low_mm"]))
+        x, y, h = lengths
+        note += f" Width {x} mm, depth {y} mm, height {h} mm."
+        if h > 3500 or h >= max(x, y) or h < 1900:
+            note += " Unusual height. Check the up axis and units before continuing."
+        else:
+            note += " Confirm the height. A wrong up axis can still fit a rectangle."
+    return note
+
+
 def inspect(case):
     paths = inputs(case)
     manifest, scan, image, tape = paths
     key = fingerprint(paths)
     config = read_record(manifest)
+    requested = config.get("requested", [])
+    if not isinstance(requested, list) or not all(isinstance(k,str) and k.strip() for k in requested):
+        raise ValueError("requested must be a list of detail categories")
     validate_anchors(config.get("anchors", []))
     data = survey(scan, config)
     data["review_id"] = key
+    data["inventory_id"] = inventory_id(case)
     data["config"] = config
     data["plan"] = None
     if image:
-        typ = "png" if image.suffix == ".png" else "jpeg"
-        data["plan"] = f"data:image/{typ};base64," + base64.b64encode(image.read_bytes()).decode()
+        if image.is_symlink() or image.stat().st_size > 15_000_000:
+            raise ValueError("Use a local plan copy of at most 15 MB")
+        content = image.read_bytes()
+        typ = image_type(content, image.name)
+        if (typ == "png") != (image.suffix == ".png"):
+            raise ValueError("Plan file extension must match PNG or JPEG data")
+        data["plan"] = f"data:image/{typ};base64," + base64.b64encode(content).decode()
     elif config.get("anchors"):
         raise ValueError("Anchors require a plan image")
     if "max_error_mm" in config:
@@ -138,6 +203,10 @@ def inspect(case):
     if "room" in config:
         data["room_checks"] = room_checks(config["room"], data["sections"], data["scale"])
         opening_overlay(data)
+    if "room" in config or "layout" in config:
+        # Reject impossible openings before asking a person to approve the drawing.
+        room_scene(data)
+    data["axis_note"] = axis_note(config, data["sections"])
     if fingerprint(inputs(case)) != key:
         raise ValueError("Inputs changed during analysis. Restart review.")
     return data
@@ -160,6 +229,7 @@ def prepare(case):
         print("Scan only. Ask for a dimensioned plan and a marked orientation.")
     if not data["scale"] or not data["scale"]["check_count"]:
         print("No held-out tape checks. Scale is unverified.")
+    print(data["axis_note"])
     print("Open", (case / "review.html").resolve().as_uri())
 
 

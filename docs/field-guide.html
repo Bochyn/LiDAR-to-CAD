@@ -84,13 +84,13 @@ figure{margin:16px 0}img{display:block;width:100%;height:auto}figcaption{margin-
 <p class="checkline" id="detail" hidden>Give each faceplate a label. Take one photo of the whole wall and one close-up. Measure the centre from the finished floor and a named corner. Mark both distances and the wall on your sketch.</p></section>
 <section id="handoff"><span class="num">05 / 05</span><h2>Before you pack up</h2>
 <div id="next" aria-live="polite"></div>
-<label>What should your agent deliver?<select id="output"><option>room.html</option><option>room.html and Blender (.blend)</option><option>room.html and Rhino (.3dm)</option></select></label>
+<label>What should your agent deliver?<select id="output"><option>room.html</option><option>room.html and Blender (.blend)</option><option>room.html and Rhino (.3dm)</option><option>room.html and IFC4 (.ifc)</option></select></label>
 <p>Save your brief and measurements before closing this page. On a computer, give the brief to a coding agent that can run Python locally. Review its file access first.</p>
 <div class="actions"><button id="save" class="primary" type="button">Save brief</button><button type="button" id="csv">Save measurements</button><button type="button" id="copy">Copy brief</button></div>
 <p id="saveMsg" role="status"></p><label for="notes"><b>Your handoff</b></label><textarea id="notes" rows="9" readonly></textarea>
 <p class="small">The brief excludes your scan and photos. The CSV stores distances in millimetres. Keep all files together in a private folder. Check your agent’s file handling and who will see your data before sharing any files.</p>
 </section></main>
-<footer>Mateusz Bochyński · <a target="_blank" rel="noopener noreferrer" href="https://github.com/Bochyn/lidar-to-cad/tree/v0.2.1">LiDAR to CAD</a> · One-room field guide</footer>
+<footer>Mateusz Bochyński · <a target="_blank" rel="noopener noreferrer" href="https://github.com/Bochyn/lidar-to-cad/tree/v0.3.0">LiDAR to CAD</a> · One-room field guide</footer>
 <script>window.addEventListener('message',e=>{
  if(e.source!==window.parent || e.data?.type!=='homepage:theme')return;
  const value=e.data.theme||e.data.value;
@@ -231,7 +231,7 @@ function update(){
  intro.textContent=missing.length?'Check these items while you are there':'Field notes recorded. Geometry still needs review.';
  $('next').replaceChildren(intro,ul);
  const brief=[
-  'Clone https://github.com/Bochyn/lidar-to-cad.git at tag v0.2.1 in a new folder. Read SKILL.md and follow it. My goal is a private interactive room.html. Never publish my survey.',
+  'Clone https://github.com/Bochyn/lidar-to-cad.git at tag v0.3.0 in a new folder. Read SKILL.md and follow it. My goal is a private interactive room.html. Never publish my survey.',
   'Goal: '+$('goal').value+'. Deliverables: '+$('output').value+'.',
   'Input: '+(fileType?fileType+' (sample checked only)':'file not checked')+'. Cloud units: '+($('raw').value||'unknown')+'. Up: '+($('up').value||'unknown')+'.',
   'My sketch labels are relative to facing into the room from the entrance. Corner A is the near-left corner. Confirm the sketched stations, actual heights and door swing with me.',
@@ -244,7 +244,7 @@ function update(){
   'Show the drawing aligned to the point cloud, or a scan-only section. Compare W1 and D1 separately from W2 and D2. Preserve the original scale unless checks support a change and I agree. Report signed differences in mm and their locations.',
   'Before modeling, show me the preview of the proposed walls and openings on the scan. Write a local helper if needed. Inspect nearby points and missing coverage at several heights. Distinguish a closed door from a wall. Flag conflicts and ask for a photo or remeasurement.',
   'Wait for my own approval.json and my confirmation of the proposed geometry. Never approve for me. Regenerate the review for changed inputs.',
-  'After approval, follow references/viewer.md to write details.json. Link my photos, dimensions and requested details to the model. Generate room.html and test arrow navigation, close-ups and transitions between model and points. Report unverified dimensions. Reopen the output, check the held-out spans and openings against the scan. Ask before guessing. Verify fabrication dimensions on site.'
+  'Prepare details.json using references/viewer.md. Keep unresolved counts. After approval, build the reviewed layout. Link my photos, dimensions and requested details to the model. Generate room.html and test arrow navigation, close-ups and transitions between model and points. Report unverified dimensions. Reopen the output, check the held-out spans and openings against the scan. Ask before guessing. Verify fabrication dimensions on site.'
  ].filter(Boolean);
  $('notes').value=brief.join('\n\n');
  $('csv').disabled=rows.length<2||!!invalid.length;

@@ -3,7 +3,7 @@
 Usage:
     python3 scripts/export_rhino.py SCENE.json OUTPUT.3dm
 
-Requires rhino3dm (tested with 9.2). Units are millimetres. Every scene object
+Requires rhino3dm (tested with 8.35 and 9.2). Units are millimetres. Every scene object
 becomes one closed box polysurface (Brep) on a layer named after its "layer",
 with the object ID as its name and provenance stored as user text.
 The model is reopened and checked before OUTPUT.3dm is created; an existing
@@ -26,6 +26,7 @@ except ImportError:
     sys.exit("error: rhino3dm is not installed in this Python interpreter")
 
 RHINO_FILE_VERSION = 8
+V8_API = rhino3dm.__version__.startswith("8.")
 ABSOLUTE_TOLERANCE_MM = 0.01
 LAYER_COLOR = (0, 0, 0, 255)
 # Coordinates are stored as doubles, so they must survive the round trip
@@ -37,8 +38,11 @@ def build_model(scene: sc.Scene) -> "rhino3dm.File3dm":
     model = rhino3dm.File3dm()
     model.Settings.ModelUnitSystem = rhino3dm.UnitSystem.Millimeters
     model.Settings.ModelAbsoluteTolerance = ABSOLUTE_TOLERANCE_MM
-    model.Strings.SetString("lidar_to_cad.review_id", scene.review_id)
-    model.Strings.SetString("lidar_to_cad.schema", str(sc.SCHEMA_VERSION))
+    for key, value in (("lidar_to_cad.review_id", scene.review_id), ("lidar_to_cad.schema", str(sc.SCHEMA_VERSION))):
+        if V8_API:
+            model.Strings[key] = value
+        else:
+            model.Strings.SetString(key, value)
 
     layer_index = {}
     for name in scene.layers:
@@ -49,9 +53,8 @@ def build_model(scene: sc.Scene) -> "rhino3dm.File3dm":
         layer_index[name] = index
 
     for box in scene.objects:
-        brep = rhino3dm.Brep.CreateFromBox(
-            rhino3dm.BoundingBox(rhino3dm.Point3d(*box.min), rhino3dm.Point3d(*box.max))
-        )
+        bounds = rhino3dm.BoundingBox(rhino3dm.Point3d(*box.min), rhino3dm.Point3d(*box.max))
+        brep = rhino3dm.Brep.CreateFromBox(rhino3dm.Box(bounds) if V8_API else bounds)
         if brep is None or not brep.IsSolid:
             raise sc.SceneError(f"could not build a closed solid for {box.id!r}")
         attributes = rhino3dm.ObjectAttributes()
@@ -71,7 +74,8 @@ def check_model(path: str, scene: sc.Scene) -> None:
     problems = []
     if model.Settings.ModelUnitSystem != rhino3dm.UnitSystem.Millimeters:
         problems.append(f"model units are {model.Settings.ModelUnitSystem}, expected millimetres")
-    if model.Strings.GetValue("lidar_to_cad.review_id") != scene.review_id:
+    key = "lidar_to_cad.review_id"
+    if (model.Strings[key] if V8_API else model.Strings.GetValue(key)) != scene.review_id:
         problems.append("document review_id is missing or different")
 
     layers = {model.Layers[i].Index: model.Layers[i].Name for i in range(len(model.Layers))}
@@ -96,7 +100,7 @@ def check_model(path: str, scene: sc.Scene) -> None:
             continue
         if not (geometry.IsValid and geometry.IsSolid and len(geometry.Faces) == 6):
             problems.append(f"{box_id}: not a valid closed 6-face solid")
-        bbox = geometry.GetBoundingBox(True)
+        bbox = geometry.GetBoundingBox() if V8_API else geometry.GetBoundingBox(True)
         actual = (bbox.Min.X, bbox.Min.Y, bbox.Min.Z, bbox.Max.X, bbox.Max.Y, bbox.Max.Z)
         if not all(
             sc.close_enough(a, e, CHECK_TOLERANCE_MM) for a, e in zip(actual, box.min + box.max)

@@ -12,9 +12,27 @@ The [worked recipe](../examples/room/survey.json) adds an optional `room` object
 
 A recipe is a modeling decision, never a fallback for an unknown layout. If a datum or dimension is missing, make a revised review with the added evidence or continue to the project-specific path with limitations recorded.
 
+## Trace a stepped outline
+
+An open doorway to another room, a mirror, a cupboard and a change of wall direction can all break a plane fit. Compare the cut at two heights, identify the finishes from photos and keep the original cloud intact. For a small room surrounded by a hallway, limit the face bands and `patch_mm` to that room. Recheck `yaw_deg` against the local walls. Avoid a patch behind a fixture.
+
+For an orthogonal outline, replace `room` with `layout` in `survey.json`. The agent writes this list using [the box schema](export.md). Here is a fragment for a slab and two adjoining walls, in local mm.
+
+```json
+{"layout":[
+  {"id":"Floor","layer":"Slabs","min":[0,0,-100],"max":[3600,2400,0],"status":"assumed","evidence":"Floor at 0. Depth estimated."},
+  {"id":"South","layer":"Walls","min":[-160,-160,0],"max":[3600,0,2530],"status":"inferred","evidence":"Lower wall face in both cuts. Depth assumed."},
+  {"id":"West","layer":"Walls","min":[-160,0,0],"max":[0,2400,2530],"status":"inferred","evidence":"West section. Depth assumed."}
+]}
+```
+
+1. Trace each interior face, add corners once and share each partition between rooms. Split the slab at returns. Represent a gap with separate piers, a lintel and a panel under a window. The helper rejects overlapping solids. Leave an unknown edge open with a note.
+2. Run `review.py`. The outlines show `Walls` at the midpoint of `slice_mm` on the scan. Verify returns and jambs at several cuts, then keep the most informative one. Check vertical dimensions and any conflicts separately. Only the rectangular recipe computes opening hit counts. Use `proposal_note` to describe assumptions.
+3. After the person's approval, run the usual viewer command. Use `at_mm` and optional `parts` for details. Changes to `layout` invalidate the decision. For an oblique or curved wall, document the actual shape and agree on any simplification first.
+
 ## A real apartment
 
-Use this path when several rooms share walls or a simple box will erase observed geometry. A case without `room` produces `verified.json` alone. Keep new generators under the private case. Save versioned intermediate files for each pass.
+Use this path when several rooms share walls or a simple box will erase observed geometry. A case without `room` or `layout` produces `verified.json` alone. Keep new generators under the private case. Save versioned intermediate files for each pass.
 
 1. **Frame and evidence.** Read the verified review ID, notes, transforms and residuals. Use the approved transform for drawing references. Sample the cloud at several heights. Fit planes on clear regions, test normals, keep skewed corners where supported and identify low-support edges. Use the local floor under each detail. Keep a separate visible or toggleable source layer.
 2. **Footprint.** Trace measured interior faces into closed room boundaries. Distinguish shared partitions from perimeter walls. For each adjacent pair, resolve both finishes and form one partition. Verify continuous spans, widths at each end and diagonals. An unseen exterior face has unknown depth. Use surfaces or label placeholder depths explicitly.

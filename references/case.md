@@ -9,6 +9,8 @@ Use a new private directory per case or revision. The commands in this repo use 
 | `plan.png` or `plan.jpg` | Optional. A single flat image. Normalize EXIF orientation before picking points. The built-in reader also accepts `plan.jpeg`. |
 | `measurements.csv` | Optional tape or laser measurements and their roles. |
 
+Prepare an upright, metadata-free copy of the plan locally. The review accepts a JPEG or PNG of at most 15 MB, rejects common EXIF and XMP blocks and checks the signature. Verify the pixel coordinates after conversion.
+
 Inspect the raw extents first with `python3 scripts/cloud.py CASE/scan.ply`. A minimal `survey.json` for a Z-up cloud in metres with the floor at Z = 0 is
 
 ```json

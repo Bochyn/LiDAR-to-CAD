@@ -108,6 +108,7 @@ summary{cursor:pointer;color:var(--blue);font-weight:550;padding:4px 0}
 <table id="tape"><thead><tr><th>ID</th><th>Role</th><th>Tape</th><th>Scan</th><th>Difference</th></tr></thead><tbody></tbody></table>
 <p id="scaleNote" class="muted"></p><details id="more"><summary>See measurement locations</summary><div id="locations"></div></details>
 </section>
+<section id="requests" hidden><h2>Survey scope</h2><p id="requested"></p><p id="caution" class="muted"></p></section>
 <section id="recipe" hidden><h2>Proposed geometry</h2><p id="recipeText" class="muted"></p></section>
 <section>
 <h2>Your decision</h2>
@@ -166,11 +167,35 @@ for(const r of scale?.rows||[]){
 $('scaleNote').textContent=scale?.check_count?
  'Held-out mean absolute difference '+num(scale.check_mae_mm)+' mm.'+(scale.candidate?' At ×'+scale.candidate.toFixed(6)+' it would be '+num(scale.candidate_check_mae_mm)+' mm.':''):
  'No held-out checks. Scale is unverified. If possible, add distances on a marked plan.';
+if(data.axis_note){
+ $('requests').hidden=false;
+ $('requested').textContent=cfg.requested?.length?'Requested: '+cfg.requested.join(', ')+'. Check the layout first. Detail locations will be checked separately.':'';
+ $('caution').textContent=[data.axis_note,cfg.proposal_note].filter(Boolean).join(' ');
+}
+if(cfg.layout){
+ $('recipe').hidden=false;
+ $('recipeText').textContent=cfg.layout.length+' proposed solids. Outlines show the walls at the middle of this slice. Check every return and gap. Confirm heights separately.';
+ for(const b of cfg.layout){
+   const p=document.createElement('p');
+   p.textContent=b.id+' · '+b.status+' · '+b.max.map((x,k)=>num(x-b.min[k])).join(' × ')+' mm. '+b.evidence;
+   $('recipe').append(p);
+ }
+}
 if(cfg.room){
  $('recipe').hidden=false;
  const r=cfg.room;
  $('recipeText').textContent='Inside faces from '+[r.x,r.y,r.z].join(', ')+'. Assumed wall depth '+r.wall_mm+' mm and slab '+r.slab_mm+' mm.';
  $('recipeText').textContent+=' Dashed lines show the proposed inside faces. Thick lines show openings. Check the displayed sample within 15 mm of each face, excluding 50 mm at the jambs. Gaps without points can be missing data.';
+ for(const axis of ['x','y','z']){
+   const sec=data.sections[r[axis]],p=document.createElement('p');
+   p.textContent=axis.toUpperCase()+' · '+num(sec.high_mm-sec.low_mm)+' mm · '+sec.pairs+' pairs · median absolute deviation '+num(sec.mad_mm)+' mm';
+   $('recipe').append(p);
+ }
+ const worst=[r.x,r.y,r.z].map(id=>data.sections[id]).sort((a,b)=>b.mad_mm-a.mad_mm)[0];
+ const action=document.createElement('p');
+ action.textContent='Check '+worst.axis.toUpperCase()+' first. This span varies the most across the sampled patches. Measure it on clear faces. Variation is not an accuracy guarantee.';
+ if(worst.mad_mm>20) action.className='warn';
+ $('recipe').append(action);
  const signed=x=>(x>0?'+':'')+num(x)+' mm';
  for(const check of data.room_checks){
   const p=document.createElement('p');
@@ -256,6 +281,16 @@ function paint(id){
    const d=Math.min(3,Math.max(1.7,W/300));
    for(const p of points){const [x,y]=screen(p);ctx.fillRect(x-d/2,y-d/2,d,d)}
    ctx.globalAlpha=1;
+   if(cfg.layout){
+     const height=(cfg.slice_mm[0]+cfg.slice_mm[1])/2;
+     ctx.save();ctx.strokeStyle='#273751';ctx.fillStyle='#8097b942';ctx.lineWidth=1.5;
+     for(const b of cfg.layout){
+       if(b.layer!=='Walls'||b.min[2]>height||b.max[2]<=height)continue;
+       const [x,y]=screen(b.min),[u,v]=screen(b.max);
+       ctx.fillRect(x,y,u-x,v-y);ctx.strokeRect(x,y,u-x,v-y);
+     }
+     ctx.restore();
+   }
    if(data.outline){
      ctx.save();ctx.beginPath();
      data.outline.map(screen).forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
@@ -405,7 +440,7 @@ function save(ok){
  const notes=$('notes').value.trim();
  if(ok&&$('approve').disabled)return;
  if(!ok&&!notes){$('saveMsg').textContent='Add a note about what to correct.';$('notes').focus();return}
- const file={decision:ok?'approved':'revise',confirmed:ok,review_id:data.review_id,mode:hasPlan?'overlay':'scan-only',anchors,notes};
+ const file={decision:ok?'approved':'revise',confirmed:ok,inventory_id:data.inventory_id,review_id:data.review_id,mode:hasPlan?'overlay':'scan-only',anchors,notes};
  const link=document.createElement('a');
  link.download=ok?'approval.json':'changes.json';
  link.href=URL.createObjectURL(new Blob([JSON.stringify(file,null,2)],{type:'application/json'}));
@@ -422,7 +457,7 @@ if(hasPlan){
  $('title').textContent='Check the scan';
  $('intro').textContent='A dimensioned drawing will help locate tape readings. Continue without a plan only if you can identify the room.';
  $('compare').textContent='Scan only';$('alignment').hidden=true;
- $('direction').textContent='I can identify the room and orientation. I accept that there is no plan alignment.';
+ $('direction').textContent='I checked the orientation, proposed walls and any openings. I accept that there is no plan alignment.';
  refresh();
 }
 window.addEventListener('resize',()=>{if(loaded)redraw()});
