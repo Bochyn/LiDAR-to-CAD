@@ -74,7 +74,7 @@ def weak_wall(rows, spans):
     return None
 
 
-def proposal(rows, config):
+def proposal(rows, config, home=False):
     xs, ys, zs = [sorted(col) for col in zip(*rows)]
     spans = [v[-1 - len(rows) // 100] - v[len(rows) // 100] for v in (xs, ys, zs)]
     if not 400 < spans[2] < 15000 or max(spans[:2]) > 80000:
@@ -88,6 +88,9 @@ def proposal(rows, config):
     config.update(origin_mm=[ox, oy, oz], yaw_deg=angle)
     mid = round(statistics.median(zs) - oz)
     config["slice_mm"] = [mid - 160, mid + 160]
+    if home:
+        config["home"] = True
+        return "Multiple rooms. Keep the whole scan and trace connected walls in layout before building."
     z = faces(points, 2)
     if z is None:
         return "No supported floor/ceiling pair. Check the up axis and scan both surfaces."
@@ -121,7 +124,7 @@ def proposal(rows, config):
     )
 
 
-def start(source, case, units, up, wanted, tolerance_mm=None, *, ask=None, change=None):
+def start(source, case, units, up, wanted, tolerance_mm=None, *, home=False, **guidance):
     if case.exists():
         raise FileExistsError(f"Use a new folder. To revise {case}, run scripts/review.py on it.")
     suffix = source.suffix.lower()
@@ -132,7 +135,7 @@ def start(source, case, units, up, wanted, tolerance_mm=None, *, ask=None, chang
     config = dict(units=units, up=up, requested=list(dict.fromkeys(wanted)))
     if tolerance_mm is not None:
         config["check_tolerance_mm"] = tolerance(tolerance_mm)
-    note = proposal(sample(source, config), config)
+    note = proposal(sample(source, config), config, home=home)
     config["proposal_note"] = note
     case.mkdir(parents=True)
     shutil.copyfile(source, case / ("scan" + suffix))
@@ -142,7 +145,7 @@ def start(source, case, units, up, wanted, tolerance_mm=None, *, ask=None, chang
     print(note)
     if "room" not in config:
         print("Section only. Do not request approval for a model until geometry is ready.")
-    return review.prepare(case, ask=ask, change=change)
+    return review.prepare(case, **guidance)
 
 
 if __name__ == "__main__":

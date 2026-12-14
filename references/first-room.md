@@ -2,6 +2,8 @@
 
 Use the person's language. Keep one working directory per scan outside this repository. Leave the originals untouched.
 
+For Modelar, use [the field guide and source links](modelar.md). An existing capture can contain exactly the photo you need. Check before asking someone to go back.
+
 ## Before they start moving
 
 If the person has no scan yet, give the next action and a preview of the walk and photos in the **first reply**. Adapt this example to their app and requested details.
@@ -20,6 +22,12 @@ After the sample passes, use [the capture checklist](capture.md#walk-the-room). 
 
 ## Update one review
 
+Use `--lang pl` for the Polish controls or `--lang en` for English. The choice persists on updates. Write the task, notes and inventory in the person's language. For other languages use the English controls and translate the current step in chat.
+
+Read the tool's `inspection.path` privately with your local vision tool if allowed. The PNG has two columns. The first row shows horizontal slices at two heights, with positive Y at the top. For a fitted rectangular room, the next rows show the north and east walls, then the south and west walls, viewed from inside. Those are local directions. Each view samples points within 400 mm of its wall and can include furniture. Map a window or doorway to its wall using independent evidence. If vision is unavailable, inspect the numeric sections and ask for one recognisable landmark. Never claim to have seen a file you cannot open.
+
+Set `--focus-wall east` only if the **next** step concerns that wall. The **Show this wall** button faces it. The `--wall` option describes the **attached photo** and may differ. Use `--focus-wall none` for a general step. Use `--ask` for one action and `--change` for a short explanation. Read the resulting JSON, check that the question makes sense, and correct it before sharing.
+
 Run these commands from the skill folder. Replace the example paths, directions and words with actual evidence. Keep one private case for this scan. Each command returns one JSON object. On a nonzero exit, read the error on stderr, fix the cause and retry. Never present an older file as current.
 
 1. `python3 scripts/room_tool.py status "CASE"` reads the last review. Check `view`, `iteration.ask`, `warnings` and `checks`. The ID tracks survey inputs. Photo changes affect the inventory ID. The review number tracks both, plus the agent's notes. Start a new case only for a new scan.
@@ -27,7 +35,7 @@ Run these commands from the skill folder. Replace the example paths, directions 
 3. Inspect the response. Apply supported changes to `survey.json`, `measurements.csv` or `details.json` yourself. Run `update` once with a short description and the next request. Give the person the same file link and the new review number. The page updates when reopened or refreshed. It has no upload service or file watcher.
 
 ```sh
-python3 scripts/room_tool.py update "CASE" --wall north --photo "window-wall.jpg" \
+python3 scripts/room_tool.py update "CASE" --wall north --photo "window-wall.jpg" --focus-wall north \
   --change "Linked the window wall. The desk hides the sill." \
   --ask "Can you photograph the exposed end of the sill from the side?"
 python3 scripts/room_tool.py update "CASE" --item G01 --photo "outlet.jpg" \
@@ -38,7 +46,7 @@ python3 scripts/room_tool.py update "CASE" \
   --ask "Does the blue marker sit on the same plate as the close-up?"
 ```
 
-A wall photo is context. It neither creates a fixture nor changes any dimension. Use a confirmed local wall only. A detail photo requires an existing ID in [the inventory](viewer.md). Record the real item as unverified with no coordinates until you can locate it. Use a clean, correctly oriented JPEG or PNG copy under 5 MB without EXIF or XMP. Convert HEIC locally if needed. Keep originals outside the case. Verify a new opening against a second cut and the photograph. Leave unsupported geometry unresolved.
+A wall photo is context. It neither creates a fixture nor changes any dimension. Use a confirmed local wall only. A detail photo requires an existing ID in [the inventory](viewer.md). Record the real item as unverified with no coordinates until you can locate it. Use a clean, correctly oriented JPEG or PNG copy under 5 MB without EXIF or XMP. Convert HEIC locally if needed. If Pillow and pillow-heif are available use `python3 scripts/photo.py "INPUT.HEIC" "NEW.jpg"` and inspect the resulting copy for sensitive details. Keep originals outside the case. Verify a new opening against a second cut and the photograph. Leave unsupported geometry unresolved.
 
 The review embeds a reproducible sample of up to 360,000 points. **Overlay** cuts the ceiling and near sides away for visibility. **Face wall** limits the cloud to a shallow band at the selected face. Drag or use **Fit room** to return. Review the original scan for evidence that may be clipped or sampled out. **Plan & checks** holds the section, map and decision form. The tool has no approval or export command.
 
@@ -63,9 +71,20 @@ Make a local contact sheet from the photos or video. Group by wall. For every di
 
 Write [details.json](viewer.md) yourself. Record evidence, measured versus inferred dimensions and uncertainties. A photo alone can support identity without enough evidence for a position. Keep a missing category in `requested` without a fabricated coordinate. Keep an unplaced record with `status: unverified` and no coordinates. Put known remaining counts in `unresolved`, including unverified instances. Filters count inventory records. Report how many have a location and how many still need evidence. Offer **Point cloud** picking to clarify a disputed location. Show the person an inventory and evidence gaps before delivery.
 
+## Several rooms
+
+- With a **single connected scan**, run `python3 scripts/room_tool.py start "PATH" "CASE" --home --units m --up z` using the confirmed settings. This preserves the common coordinate frame. Show the real cloud immediately. Name rooms from the person's description or plan. Ask about the entrance only if it is unclear.
+- Use the plan cuts in `inspection.path` and the full cloud to identify adjoining rooms. In `survey.json` add `"spaces": [{"name": "Living room", "rect_mm": [0,0,3900,3800]}, {"name": "Study", "rect_mm": [4000,0,6900,3800]}]` with the actual names and local [min X, min Y, max X, max Y] in mm. Each rectangle is a camera target. Verify that switching rooms takes the person to the right place. This list never creates walls or asserts adjacency.
+- Trace a [shared layout](modeling.md#trace-a-stepped-outline) using the measured faces. Count each shared wall once and cut the passage between rooms. Check the same jambs from both rooms and check a distance spanning them if possible. Use `at_mm` and explicit parts for supported details. See [the fictional home generator](../examples/home/generate.py). Update the same working review. Have the person check one recognisable route before approving. A cloud-only confirmation cannot approve later geometry.
+- **Separate scans** have different origins. Keep individual reviews until common features and independent checks establish a fit. Use the registration checks in [the field guide](modelar.md). If registration is ambiguous, keep separate room views. Never place two rooms side by side based only on their names.
+
+## Trying furniture
+
+Keep the survey and the person's original download unchanged. Ask which piece and where only when needed. For an IKEA item, use the exact variant, verified product dimensions and a supplied or permitted model. A simple envelope of those dimensions is fine for a first look. Label it as proposed furniture. Keep it separate from measured objects and inventories. Make a separate design copy with its own name. Test door and drawer swings, the walking path and the actual space beside radiators, outlets and skirting. If clearance is tight, ask for a tape reading at that location before advising a purchase. A preview is not a guarantee of fit.
+
 ## Decision and delivery
 
-1. Run `python3 scripts/review.py CASE` after any survey edits. Show the person the current page and ID. Ask them to verify a recognizable opening and the most uncertain span. Wait for their downloaded `approval.json`. A revision request requires correction and a new review. Never manufacture a decision.
-2. With a reviewed `room` or `layout` and ready inventory, run `python3 scripts/viewer.py CASE --approval PATH_TO_APPROVAL`. It writes `model/verified.json`, `model/scene.json`, `model/detailed.json` and `room.html`. If a valid model was already created and only the inventory needs repair, run `python3 scripts/viewer.py CASE --scene-out CASE/model/detailed-v2.json --out CASE/room-v2.html`. Use fresh output names. For a revised survey use a new decision and add `--model CASE/model-v2`.
+1. Run `python3 scripts/review.py CASE` after any survey edits. Show the person the current page and keep the ID in your notes. Ask them to verify a recognizable opening and the most uncertain span. Explain **Finish → Confirm and download** and ask them to drop the small file into the chat or shared folder. Wait for their downloaded `approval.json`. A revision request requires correction and a new review. Never manufacture a decision.
+2. With a reviewed `room` or `layout` and ready inventory, run `python3 scripts/viewer.py CASE --approval PATH_TO_APPROVAL`. Append `--with-3dm` for the checked model download when requested and available. It writes `model/verified.json`, `model/scene.json`, `model/detailed.json` and `room.html`. If a valid model was already created and only the inventory needs repair, run `python3 scripts/viewer.py CASE --scene-out CASE/model/detailed-v2.json --out CASE/room-v2.html`. Use fresh output names. For a revised survey use a new decision and add `--model CASE/model-v2`.
 3. If no details can be located yet, deliver the room overview with the missing categories and next measurements. For custom layouts follow [the separate build path](modeling.md). A review record alone is not a model.
 4. Open the finished page. Check every ID against its image and model, test arrows and filters, and compare the scan with the model without moving the camera. Openings, photos and results require separate inspection. Report a missing image, an unsupported export, or an approximation plainly. Give the user the private HTML first, then [requested exports](export.md). Never publish their files.

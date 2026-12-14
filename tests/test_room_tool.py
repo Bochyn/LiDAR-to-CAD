@@ -86,6 +86,47 @@ class RoomTool(unittest.TestCase):
         self.assertEqual(payload["count"], 24)
         self.assertFalse(payload["colored"])
 
+    def test_guidance_stays_in_the_persons_language_after_a_photo(self):
+        opts = ("start", self.source / "scan.ply", self.case, "--up", "z",
+                "--units", "m", "--lang", "pl", "--want", "Drzwi", "--focus-wall", "east")
+        first = self.run_tool(*opts)
+        self.assertIn("zdjęcie", first["iteration"]["ask"])
+        self.assertEqual(self.payload()["lang"], "pl")
+        self.assertEqual(self.payload()["iteration"]["wall"], "East")
+        proof = first["inspection"]
+        self.assertEqual(proof["row_2"], ["north", "east"])
+        self.assertEqual(proof["row_3"], ["south", "west"])
+        self.assertTrue(Path(proof["path"]).read_bytes().startswith(b"\x89PNG"))
+        shot = self.source / "photos" / "west.jpg"
+        result = self.run_tool("update", self.case, "--wall", "east", "--photo", shot)
+        self.assertEqual(self.payload()["lang"], "pl")
+        self.assertNotEqual(first["iteration"]["ask"], result["iteration"]["ask"])
+        self.assertNotIn("wall", result["iteration"]["ask"])
+        self.assertEqual(self.run_tool("update", self.case), result)
+        self.assertEqual(self.run_tool("status", self.case), result)
+        Path(proof["path"]).write_bytes(b"edited")
+        self.assertIn("inspection", self.run_tool("status", self.case, error=True)["error"])
+
+    def test_home_does_not_guess_one_big_room_or_make_up_adjacency(self):
+        initial = self.run_tool("start", self.source / "scan.ply", self.case, "--home",
+                                "--units", "m", "--up", "z", "--lang", "pl")
+        self.assertEqual(initial["view"], "cloud")
+        self.assertNotIn("row_2", initial["inspection"])
+        self.assertEqual(self.payload()["boxes"], [])
+        self.assertNotIn("room", json.loads((self.case / "survey.json").read_text()))
+        path = self.case / "survey.json"
+        cfg = json.loads(path.read_text())
+        cfg["spaces"] = [{"name": "Salon", "rect_mm": [-1400,-1200,0,1100]},
+                         {"name": "Hol", "rect_mm": [0,-1200,1300,1100]}]
+        path.write_text(json.dumps(cfg))
+        self.run_tool("update", self.case)
+        self.assertEqual(self.payload()["spaces"], cfg["spaces"])
+        for bad in ([-10,1,1,1], [1,1,400000,500000], [1,2,3], [0,0,False,4]):
+            cfg["spaces"][0]["rect_mm"] = bad
+            path.write_text(json.dumps(cfg))
+            self.run_tool("update", self.case, error=True)
+        self.assertFalse((self.case / "model").exists())
+
     def test_photo_rejection_and_text_escaping(self):
         self.start()
         bad = self.root / "bad.jpg"

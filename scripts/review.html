@@ -78,7 +78,15 @@ summary{cursor:pointer;color:var(--blue);font-weight:550;padding:4px 0}
 #studio{display:block;width:100%}
 #nav3d{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px}
 #nav3d a,#return3d{color:var(--blue);text-decoration:underline;text-underline-offset:4px}
-#checks{border-top:1px solid var(--line);padding-top:18px;margin-top:12px}
+#technical,#decision{border-top:1px solid var(--line);padding:10px 0;scroll-margin-top:12px}
+#technical>summary,#decision>summary{font-size:16px;line-height:32px}
+#checks{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:12px;flex-wrap:wrap}
+#decision section{border:none;max-width:680px;padding:8px 0}
+#decision p{margin-block:5px}
+#decision textarea{font-size:16px}
+#decision #blocked{color:var(--warn)}
+#nav3d{gap:20px}
+@media(max-width:500px){#nav3d{gap:14px}header .inline{font-size:15px}}
 @media(max-width:750px){header{flex-wrap:wrap;gap:4px}#nav3d{font-size:13px;gap:12px}#meta{font-size:12px}}
 </style>
 </head>
@@ -87,7 +95,8 @@ summary{cursor:pointer;color:var(--blue);font-weight:550;padding:4px 0}
 <header><div class="inline"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 9V2h7M17 2h7v7M24 17v7h-7M9 24H2v-7M7 16V9l6-3 6 3v7l-6 4zM7 9l6 4 6-4m-6 4v7"/></svg><b>LiDAR to CAD</b></div><small id="meta"></small></header>
 <div id="studio" role="region" aria-label="Interactive 3D review"></div>
 __ROOM_FRAME__
-<div id="checks"><a href="#top" id="return3d">↑ Back to the 3D review</a></div>
+<details id="technical"><summary id="technicalTitle">Plan and measurement details</summary>
+<div id="checks"><a href="#top" id="return3d">↑ Back to 3D</a></div>
 <h1 id="title">Check the alignment</h1>
 <p id="intro">Check the door swing, room corners and at least one feature away from the alignment line.</p>
 <noscript>Enable JavaScript locally to review the inputs. No connection is needed.</noscript>
@@ -145,21 +154,44 @@ __ROOM_FRAME__
 </section>
 <section id="requests" hidden><h2>Survey scope</h2><p id="requested"></p><p id="caution" class="muted"></p></section>
 <section id="recipe" hidden><h2>Proposed geometry</h2><p id="recipeText" class="muted"></p></section>
+ </div></div></details>
+<details id="decision"><summary id="decisionTitle">Suggest a change or confirm the layout</summary>
 <section>
-<h2>Your decision</h2>
+<p id="oneStep">You can tell your agent what to change in the chat. Confirm only when you recognise your home.</p>
+<p id="blocked" hidden></p>
 <label class="check"><input type="checkbox" id="orientation"><span id="direction">I checked the orientation, room identities and openings against the scan.</span></label>
-<label class="check"><input type="checkbox" id="units"><span>I checked the units, measurement locations and unresolved differences.</span></label>
+<label class="check"><input type="checkbox" id="units"><span id="sizeCheck">I checked the measurements and understand which sizes are still estimates.</span></label>
 <textarea id="notes" rows="2" aria-label="Review notes" placeholder="Describe a mismatch or a limitation to keep in the model."></textarea>
-<div class="actions"><button id="approve" disabled>Save approval</button><button id="revise">Request changes</button></div>
-<p class="muted" id="saveMsg" role="status">Send the downloaded JSON to your agent. Both files and decisions stay local.</p>
+<div class="actions"><button id="approve" disabled>Confirm and download</button><button id="revise">Save corrections</button></div>
+<p class="muted" id="saveMsg" role="status">Drop the downloaded file into your chat so the agent can continue.</p>
 </section>
-</div></div></main>
+</details></main>
 <script type="application/json" id="data">__SURVEY_DATA__</script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const data=JSON.parse($('data').textContent), cfg=data.config, image=new Image(), hasPlan=!!data.plan;
-const num=x=>x==null?'—':x.toFixed(1), integer=x=>x.toLocaleString('en-US');
+const pl=data.iteration.lang==='pl', say=(en,polish)=>pl?polish:en;
+if(pl){
+ document.documentElement.lang='pl';
+ document.title='Twój skan 3D · LiDAR to CAD';
+ const labels={technicalTitle:'Rzut i szczegóły pomiarów',return3d:'↑ Wróć do 3D',title:'Sprawdź dopasowanie',
+  intro:'Porównaj wejście, narożniki i miejsca, w których widać drzwi lub okna.',
+  decisionTitle:'Zgłoś poprawkę lub potwierdź układ',
+  oneStep:'Poprawkę możesz też opisać w rozmowie. Potwierdź układ dopiero wtedy, gdy zgadza się z Twoim mieszkaniem.',
+  direction:'Układ pomieszczeń, wejście i otwory zgadzają się z moim skanem.',
+  sizeCheck:'Widzę, które wymiary są sprawdzone, a które pozostają przybliżone.',
+  approve:'Potwierdź i pobierz plik',revise:'Zapisz uwagi',
+  saveMsg:'Przeciągnij pobrany plik do rozmowy, żeby agent mógł kontynuować.',
+  compare:'Nakładka',edit:'Dopasuj punkty',reset:'Całość',pk:'Rzut',mapTitle:'Pokrycie powierzchni',
+  undo:'Cofnij',clear:'Wyczyść',evidenceTitle:'Dane i ograniczenia'};
+ for(const [id,label] of Object.entries(labels))if($(id))$(id).textContent=label;
+ $('notes').placeholder='Co zmienić? Na przykład „Drzwi są bliżej narożnika”.';
+ $('notes').setAttribute('aria-label','Twoje uwagi');
+ $('studio').setAttribute('aria-label','Twój pokój w 3D');
+}
+const num=x=>x==null?'—':x.toFixed(1).replace('.',pl?',':'.'), integer=x=>x.toLocaleString(pl?'pl-PL':'en-US');
+const role=r=>pl?({fit:'Dopasowanie',check:'Kontrola',note:'Uwaga'})[r]||r:r;
 const limit=Number(cfg.max_error_mm)||null, points=data.points;
 let anchors=cfg.anchors||[], pending=null, editing=false, fit=null, ready=false, loaded=!hasPlan;
 const box=[Infinity,Infinity,-Infinity,-Infinity];
@@ -167,12 +199,43 @@ for(const [x,y] of points){
   box[0]=Math.min(box[0],x);box[2]=Math.max(box[2],x);
   box[1]=Math.min(box[1],y);box[3]=Math.max(box[3],y);
 }
-$('meta').textContent=(data.synthetic?'Fictional example':'Local review')+'  /  '+data.review_id.slice(0,10);
+$('meta').textContent=(data.synthetic?say('Fictional example','Przykład fikcyjny'):say('Local review','Wersja lokalna'))+'  /  '+data.review_id.slice(0,10);
 const nav=document.createElement('div'),jump=document.createElement('a');
-nav.id='nav3d';jump.href='#checks';jump.textContent='Plan & checks ↓';
-document.querySelector('header').append(nav);nav.append($('meta'),jump);
+nav.id='nav3d';jump.href='#technical';jump.textContent=say('Plan & checks ↓','Pomiary ↓');
+const decisionLink=document.createElement('a');decisionLink.href='#decision';
+decisionLink.textContent=say('Finish ↓','Zakończ ↓');
+jump.onclick=()=>{$('technical').open=true};
+decisionLink.onclick=()=>{$('decision').open=true};
+document.querySelector('header').append(nav);nav.append(jump,decisionLink);
+$('checks').append($('meta'));
+$('technical').ontoggle=()=>{if($('technical').open){drawMap();redraw()}};
+if(location.hash==='#technical'||location.hash==='#checks')$('technical').open=true;
+if(location.hash==='#decision')$('decision').open=true;
 $('sliceInfo').textContent=integer(data.count)+' points   ·   Z '+cfg.slice_mm.join(' to ')+' mm   ·   '+integer(data.in_slice)+' in slice   ·   '+cfg.units+' source, '+cfg.up.toUpperCase()+' up';
 $('limit').textContent=limit?'Limit '+limit+' mm':'No project limit';
+if(pl){
+ $('sliceInfo').textContent=integer(data.count)+' pkt · Przekrój na wysokości '+cfg.slice_mm.join('–')+' mm';
+ $('limit').textContent=limit?'Limit '+limit+' mm':'Bez limitu';
+ $('subtitle').textContent='Punkty dopasowania ustawiają rzut. Pozostałe punkty służą do kontroli.';
+ $('fade').firstChild.nodeValue='Widoczność rzutu ';
+ $('key').firstElementChild.textContent='Skan';
+ $('zoom').querySelector('#reset').textContent='Całość';
+ $('pickHelp').textContent='Wskaż dwa odległe narożniki do dopasowania. Trzeci punkt poza ich linią posłuży do kontroli.';
+ $('fit').nextSibling.nodeValue=' Dopasowanie';
+ $('check').nextSibling.nodeValue=' Kontrola';
+ $('drawing').previousSibling.nodeValue='1 · Wskaż punkt na rzucie';
+ $('slice').previousSibling.nodeValue='2 · Wskaż to samo miejsce na skanie';
+ $('quality').querySelector('h2').textContent='Co widać na skanie';
+ $('alignment').querySelector('h2').textContent='Punkty odniesienia';
+ $('mapLabels').querySelectorAll('span').forEach((el,i)=>el.textContent=['Widoczne','Braki','Otwór'][i]);
+ $('maps').lastElementChild.textContent='Zielona linia na rzucie wskazuje wybraną powierzchnię. Szare pola mogą oznaczać mebel, wnękę lub brak punktów.';
+ $('plane').setAttribute('aria-label','Wybierz powierzchnię');
+ $('tape').parentElement.querySelector('h2').textContent='Pomiary miarką';
+ $('tape').previousElementSibling.textContent='Różnica w milimetrach między skanem a pomiarem.';
+ $('tape').querySelectorAll('th').forEach((el,i)=>el.textContent=['Nr','Rola','Miarka','Skan','Różnica'][i]);
+ $('points').querySelectorAll('th').forEach((el,i)=>el.textContent=['Punkt','Rola','Odchyłka','Usuń'][i]);
+ $('more').firstElementChild.textContent='Miejsca pomiarów';
+}
 function cell(row,value){
  const td=row.insertCell();td.textContent=value;return td;
 }
@@ -202,14 +265,25 @@ if(qa.details.length){
  const note=document.createElement('p');note.className='muted';
  note.textContent='Counts reflect the supplied inventory. Verify each location, image and label.';$('items').append(note);
 }
+if(pl){
+ $('state').textContent={section_only:'Sam skan',inspect:'Sprawdź układ',review:'Porównaj z pokojem'}[qa.geometry];
+ $('advice').textContent=data.iteration.ask;
+ $('controlsNote').textContent=control.count?
+   'Liczba pomiarów kontrolnych · '+control.count+'. Największa różnica przy '+control.worst_id+' wynosi '+num(diff)+' mm.'+
+   (control.reasons.length?' Wynik niejednoznaczny.':control.tolerance_mm?' Limit ±'+control.tolerance_mm+' mm.':''):
+   'Wymiary czekają na sprawdzenie miarką lub dalmierzem.';
+ $('evidenceTitle').textContent='Dane techniczne dla agenta (EN)';
+ $('diagnostics').append($('requests'),$('recipe'));
+}
 const hasGap=f=>f.grid.some(row=>row.includes('-'));
 const planes=qa.surfaces.slice().sort((a,b)=>(a.percent??101)-(b.percent??101)||Number(hasGap(b))-Number(hasGap(a)));
 const plane=()=>planes[$('plane').selectedIndex];
 $('maps').hidden=!planes.length;
-if(qa.scope==='section')$('mapTitle').textContent='Possible faces · diagnostic only';
+if(qa.scope==='section')$('mapTitle').textContent=say('Possible faces · diagnostic only','Możliwe powierzchnie do sprawdzenia');
 for(const face of planes){
- const pct=face.percent==null?'no eligible cells':face.percent+'%';
- $('plane').add(new Option(face.name+' · '+pct));
+ const pct=face.percent==null?say('no eligible cells','brak danych'):face.percent+'%';
+ const names={North:'Ściana u góry rzutu',South:'Ściana u dołu rzutu',West:'Ściana z lewej',East:'Ściana z prawej',Floor:'Podłoga',Ceiling:'Sufit'};
+ $('plane').add(new Option((pl?names[face.name]||face.name:face.name)+' · '+pct));
 }
 function drawMap(){
  const f=plane();
@@ -224,8 +298,8 @@ function drawMap(){
    ctx.fillStyle={'1':'#173796','0':'#aeb8c9','-':'#ffffff'}[value];
    ctx.fillRect(i*dx,j*dy,dx-2,dy-2);
  }));
- $('mapCount').textContent=f.covered+' / '+f.eligible+' cells supported';
- $('axes').textContent=(f.axis==='x'?'+Y':'+X')+' right · '+(f.axis==='z'?'+Y':'+Z')+' up · '+Math.round(width)+' × '+Math.round(height)+' mm';
+ $('mapCount').textContent=f.covered+' / '+f.eligible+say(' cells supported',' pól z danymi');
+ $('axes').textContent=(pl?'':(f.axis==='x'?'+Y':'+X')+' right · '+(f.axis==='z'?'+Y':'+Z')+' up · ')+Math.round(width)+' × '+Math.round(height)+' mm';
  c.setAttribute('aria-label',f.name+' · '+$('mapCount').textContent+'. '+$('axes').textContent);
 }
 $('plane').onchange=()=>{drawMap();redraw()};
@@ -236,7 +310,7 @@ const scale=data.scale;
 $('tape').hidden=$('more').hidden=!scale?.rows.length;
 for(const r of scale?.rows||[]){
  const tr=$('tape').tBodies[0].insertRow();
- for(const x of [r.id,r.role,num(r.tape_mm),num(r.scan_mm),(r.delta_mm>0?'+':'')+num(r.delta_mm)])cell(tr,x);
+ for(const x of [r.id,role(r.role),num(r.tape_mm),num(r.scan_mm),(r.delta_mm>0?'+':'')+num(r.delta_mm)])cell(tr,x);
  const line=document.createElement('p');line.className='muted';
  const section=Object.hasOwn(data.sections,r.id)?data.sections[r.id]:null;
  if(section){
@@ -248,18 +322,21 @@ for(const r of scale?.rows||[]){
         row.toggleAttribute('data-selected',!!selected&&row===tr);
         row.querySelector('button')?.setAttribute('aria-pressed',String(!!selected&&row===tr));
       }
-      $('where').textContent=selected?line.textContent+' · Approximate section centre.':'';
+      $('where').textContent=selected?line.textContent+say(' · Approximate section centre.',' · Przybliżony środek przekroju.'):'';
       redraw();
     };
     tr.cells[0].replaceChildren(button);
  }
  line.textContent=r.id+' · '+(r.from||'?')+' → '+(r.to||'?')+' · '+(r.height_mm?'at '+r.height_mm+' mm':'height unspecified')+
    (section?' · '+section.pairs+' patch pairs, median absolute deviation '+num(section.mad_mm)+' mm':'');
+ if(pl)line.textContent=r.id+' · '+(r.from||'?')+' → '+(r.to||'?')+(r.height_mm?' · wysokość '+r.height_mm+' mm':'');
  $('locations').append(line);
 }
 $('scaleNote').textContent=control.reasons.length?'These are raw differences. Resolve the checks above before evaluating scale.':scale?.check_count?
  'Held-out mean absolute difference '+num(scale.check_mae_mm)+' mm.'+(scale.candidate?' At ×'+scale.candidate.toFixed(6)+' it would be '+num(scale.candidate_check_mae_mm)+' mm.':''):
  'No held-out checks. Scale is unverified. If possible, add distances on a marked plan.';
+if(pl)$('scaleNote').textContent=control.reasons.length?'Sprawdź oznaczone odległości przed oceną skali.':scale?.check_count?
+ 'Średnia bezwzględna różnica na pomiarach kontrolnych wynosi '+num(scale.check_mae_mm)+' mm.':'Jeśli masz rzut, zaznacz na nim końce zmierzonych odcinków.';
 if(data.axis_note){
  $('requests').hidden=false;
  $('requested').textContent=cfg.requested?.length?'Requested: '+cfg.requested.join(', ')+'. Check the layout first. Detail locations will be checked separately.':'';
@@ -301,6 +378,7 @@ if(cfg.room){
    $('conflicts').hidden=false;
    $('conflicts').textContent=warning.map(o=>o.id+(o.hits===null?' lies outside the checkable slice.':
      ' has '+o.hits+' sampled points in the gap.')).join(' ')+' Check a photo or take another section before approving.';
+   if(pl)$('conflicts').textContent='Otwory do sprawdzenia na zdjęciu lub innym przekroju · '+warning.map(o=>o.id).join(', ');
  }
  for(const [i,o] of (r.openings||[]).entries()){
   const {hits}=data.openings[i];
@@ -491,7 +569,7 @@ function enable(){
 function refresh(changed=false){
  if(changed){
   $('orientation').checked=$('units').checked=false;
-  $('saveMsg').textContent='Check the updated overlay before saving.';
+  $('saveMsg').textContent=say('Check the updated overlay before saving.','Przed zapisem sprawdź nową nakładkę.');
  }
  fit=hasPlan?solve():null;
  $('canvas').hidden=editing;$('picks').hidden=$('pickTools').hidden=!editing;
@@ -507,7 +585,7 @@ function refresh(changed=false){
  for(const [i,p] of anchors.entries()){
    const diff=fit?Math.hypot(...fit.apply(p.plan_px).map((v,j)=>v-p.scan_mm[j])):null;
    worst=Math.max(worst,diff||0);
-   const tr=tbody.insertRow();cell(tr,p.id);cell(tr,p.role);
+   const tr=tbody.insertRow();cell(tr,p.id);cell(tr,role(p.role));
    const value=cell(tr,diff===null?'—':num(diff)+' mm');
    if(limit&&diff>limit)value.className='warn';
    if(editing){
@@ -525,9 +603,13 @@ function refresh(changed=false){
   else if(editing)reason='Switch to Overlay to inspect your changes.';
  }
  ready=!reason;
+ $('blocked').hidden=ready;
+ $('blocked').textContent=ready?'':say('Open Plan & checks and resolve the highlighted issue first.',
+    'Najpierw otwórz Pomiary i pokaż agentowi zaznaczony problem.');
  $('orientation').disabled=$('units').disabled=!ready;
  $('status').className=reason?'warn':'';
  $('status').textContent=reason||(hasPlan?'Largest landmark offset '+num(worst)+' mm. Drag to pan or zoom to inspect.':'No plan supplied. Confirm scan orientation only.');
+ if(pl)$('status').textContent=reason?(pending?'Wskaż ten sam punkt na skanie.':editing&&fit&&independent()&&!(limit&&worst>limit)?'Wróć do nakładki i sprawdź dopasowanie.':'Poproś agenta o sprawdzenie punktów dopasowania.'):(hasPlan?'Największa odchyłka · '+num(worst)+' mm.':'Skan bez dodatkowego rzutu.');
  enable();redraw();
 }
 $('compare').onclick=()=>{editing=false;refresh()};
@@ -541,13 +623,13 @@ for(const k of ['plus','minus'])$(k).onclick=()=>{for(const id of editing?['draw
 function save(ok){
  const notes=$('notes').value.trim();
  if(ok&&$('approve').disabled)return;
- if(!ok&&!notes){$('saveMsg').textContent='Add a note about what to correct.';$('notes').focus();return}
+ if(!ok&&!notes){$('saveMsg').textContent=say('Add a note about what to correct.','Napisz, co chcesz zmienić.');$('notes').focus();return}
  const file={decision:ok?'approved':'revise',confirmed:ok,inventory_id:data.inventory_id,review_id:data.review_id,mode:hasPlan?'overlay':'scan-only',anchors,notes};
  const link=document.createElement('a');
  link.download=ok?'approval.json':'changes.json';
  link.href=URL.createObjectURL(new Blob([JSON.stringify(file,null,2)],{type:'application/json'}));
  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
- $('saveMsg').textContent='Give '+link.download+' to your agent for review '+data.review_id.slice(0,10)+'.';
+ $('saveMsg').textContent=say('Drop '+link.download+' into the conversation.','Przeciągnij plik '+link.download+' do rozmowy.');
 }
 $('approve').onclick=()=>save(true);$('revise').onclick=()=>save(false);
 if(hasPlan){
@@ -556,11 +638,19 @@ if(hasPlan){
  image.onerror=()=>{$('status').textContent='Could not load plan. Export it as PNG or JPEG and try again.'};
  image.src=data.plan;
 }else{
- $('title').textContent='Check the scan';
- $('intro').textContent='A dimensioned drawing will help locate tape readings. Continue without a plan only if you can identify the room.';
- $('compare').textContent='Scan only';$('alignment').hidden=true;
- $('direction').textContent='I checked the orientation, proposed walls and any openings. I accept that there is no plan alignment.';
+ $('title').textContent=say('Check the scan','Sprawdź skan');
+ $('intro').textContent=say('A dimensioned drawing will help locate tape readings. Continue without a plan only if you can identify the room.',
+                           'Jeśli masz rzut z wymiarami, wyślij go w rozmowie. Pomoże sprawdzić wymiary.');
+ $('compare').textContent=say('Scan only','Skan');$('alignment').hidden=true;
+ $('direction').textContent=say('I checked the orientation, proposed walls and any openings. I accept that there is no plan alignment.',
+                               'Rozpoznaję układ i położenie otworów na skanie. Brakuje porównania z rzutem.');
  refresh();
+}
+if(qa.scope==='section'){
+ $('approve').textContent=say('Confirm scan only','Potwierdź sam skan');
+ $('oneStep').textContent=say('This confirms the scan only. You will need to check the layout before getting a model.',
+   'Potwierdzasz tylko skan. Zanim dostaniesz model, trzeba jeszcze sprawdzić układ ścian.');
+ $('direction').textContent=say('I recognise the space and orientation of the scan.','Rozpoznaję pomieszczenie i orientację skanu.');
 }
 window.addEventListener('resize',()=>{if(loaded)redraw()});
 </script>

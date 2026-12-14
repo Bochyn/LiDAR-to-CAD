@@ -28,10 +28,14 @@ class OfflineViewer(unittest.TestCase):
               const find = id => stage.getElementById(id);
               if (!find('geometry').width || find('mix').value !== '78') throw Error('overlay');
               if (find('task').textContent !== 'Check the window.') throw Error('action');
+              if (document.getElementById('technical').open || find('download')) throw Error('preview');
+              document.querySelector('#nav3d a').click();
+              if (!document.getElementById('technical').open) throw Error('plan');
               const first = find('photo').src;
               find('next').click();
               if (!first.startsWith('data:image') || find('photo').src === first) throw Error('photo');
               find('feedback').click();
+              if (!document.getElementById('decision').open) throw Error('decision');
               if (document.activeElement.id !== 'notes') throw Error('feedback');
               document.querySelector('#tape .locate').click();
               if (!document.getElementById('where').textContent) throw Error('section');

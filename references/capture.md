@@ -8,6 +8,8 @@ Already captured the room? Start with that file. Otherwise scan a corner and a d
 
 ### What to export from Modelar
 
+Read [the Modelar field guide](modelar.md) before advising on menus, photos, missing coverage or a second pass. Keep guidance to one step that matches the person's screen.
+
 1. Choose **Point Cloud → PLY** with colour (RGB). Choose **Z up** and metres if offered. Save the settings or a screenshot. You can hand over the cloud while a textured mesh is still building. A PLY from the mesh menu can contain faces.
 2. Already chose **Y up**? Keep it. Tell the agent the original setting. The reader converts `--up y` to `(x, -z, y)` internally. Never rotate it a second time. File names and numeric suffixes do not identify the axis.
 3. Keep the original capture. A second axis, CSV or LAZ export of it repeats the same observations. Use one PLY for analysis. LAZ is useful for archiving. A scanner CSV with millions of coordinates is separate from `measurements.csv`, which records distances you checked by hand.

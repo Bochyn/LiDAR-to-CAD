@@ -91,7 +91,7 @@ figure{margin:16px 0}img{display:block;width:100%;height:auto}figcaption{margin-
 <p id="saveMsg" role="status"></p><label for="notes"><b>Your handoff</b></label><textarea id="notes" rows="9" readonly></textarea>
 <p class="small">The brief excludes your scan and photos. The CSV stores distances in millimetres. Keep all files together in a private folder. Check your agent’s file handling and who will see your data before sharing any files.</p>
 </section></main>
-<footer>Mateusz Bochyński · <a target="_blank" rel="noopener noreferrer" href="https://github.com/Bochyn/lidar-to-cad/tree/v0.5.0">LiDAR to CAD</a> · One-room field guide</footer>
+<footer>Mateusz Bochyński · <a target="_blank" rel="noopener noreferrer" href="https://github.com/Bochyn/lidar-to-cad/tree/v0.6.0">LiDAR to CAD</a> · One-room field guide</footer>
 <script>window.addEventListener('message',e=>{
  if(e.source!==window.parent || e.data?.type!=='homepage:theme')return;
  const value=e.data.theme||e.data.value;
@@ -234,7 +234,7 @@ function update(){
  intro.textContent=missing.length?'Check these items while you are there':'Field notes recorded. Geometry still needs review.';
  $('next').replaceChildren(intro,ul);
  const brief=[
-  'Clone https://github.com/Bochyn/lidar-to-cad.git at tag v0.5.0 in a new folder. Read SKILL.md and follow it. My goal is a private interactive room.html. Never publish my survey.',
+  'Clone https://github.com/Bochyn/lidar-to-cad.git at tag v0.6.0 in a new folder. Read SKILL.md and follow it. My goal is a private interactive room.html. Never publish my survey.',
   'Goal: '+$('goal').value+'. Deliverables: '+$('output').value+'.',
   'Input: '+(fileType?fileType+' (sample checked only)':'file not checked')+'. Cloud units: '+($('raw').value||'unknown')+'. Up: '+($('up').value||'unknown')+'.',
   $('app').value==='existing'?'I already captured the room. Skip the trial and inspect my files first.':'If I have no scan yet, guide me through a sample export, slow overlapping passes and low views under sills and furniture.',
@@ -246,12 +246,12 @@ function update(){
   rows.join('\n'),
   ...tasks,
   'Work only on copies in a private folder. Ask before transferring anything to a new service. Confirm cloud units, up direction and coverage. Ask one high-value question at a time, starting with what I can still fix on site.',
-  'Use scripts/room_tool.py to show review.html in 3D first. After each reply update that same file, say what changed and ask one question. Read quality in report.json. Show the weakest face, the worst independent tape difference in mm and unresolved details separately. Tell me what you can model and one next step. Check other sections and photos before requesting a rescan. Only use a tolerance I give you.',
+  'Use scripts/room_tool.py to show review.html in 3D first. After each reply update that same file, say what changed and ask one question. Read quality in report.json. Inspect the private wall views and plan cuts yourself. Keep technical checks in the report. Tell me one thing to do next, in my language. Use --lang pl for Polish. Read references/modelar.md and check existing photos before asking me to scan again. For several connected rooms use --home. Only use a tolerance I give you.',
   'Show the drawing aligned to the point cloud, or a scan-only section. Compare W1 and D1 separately from W2 and D2. Preserve the original scale unless checks support a change and I agree. Report signed differences in mm and their locations.',
   'Before modeling, show me the preview of the proposed walls and openings on the scan. Write a local helper if needed. Inspect nearby points and missing coverage at several heights. Distinguish a closed door from a wall. Flag conflicts and ask for a photo or remeasurement.',
   'Prepare details.json using references/viewer.md. Keep unresolved counts. Show the evidence gaps before I decide.',
   'Wait for my own approval.json and my confirmation of the proposed geometry. Never approve for me. Regenerate the review for changed inputs.',
-  'After approval, build the reviewed layout. Link my photos, dimensions and requested details to the model. Generate room.html and test arrow navigation, close-ups and transitions between model and points. Report unverified dimensions. Reopen the output, check the held-out spans and openings against the scan. Ask before guessing. Verify fabrication dimensions on site.'
+  'After approval, build the reviewed layout. Include a verified download using --with-3dm if I asked for Rhino. Link my photos, dimensions and requested details to the model. Generate room.html and test arrow navigation, close-ups and transitions between model and points. Report unverified dimensions. Reopen the output, check the held-out spans and openings against the scan. Ask before guessing. Verify fabrication dimensions on site.'
  ].filter(Boolean);
  $('notes').value=brief.join('\n\n');
  $('csv').disabled=rows.length<2||!!invalid.length;

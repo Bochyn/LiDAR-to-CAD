@@ -229,7 +229,34 @@ def inspect(case, volume=None):
     return data
 
 
-def iteration(case, data, ask, change):
+def next_request(q, pl, home, missing, wall, seen):
+    """Offer one observable action. The agent can replace it with a site-specific request."""
+    state = q["dimensions"]["state"]
+    if state in ("exceeded", "inconclusive"):
+        return ("Sprawdź zaznaczoną odległość jeszcze raz, od tych samych dwóch punktów." if pl else
+                "Check the marked distance again between the same two points.")
+    if home and q["scope"] == "section":
+        return ("Pokaż na skanie, gdzie wchodzi się do mieszkania." if pl else
+                "Show me the entrance to your home on the scan.")
+    if q["scope"] == "section":
+        return ("Pokaż mi na zdjęciu, jak wygląda wejście do pokoju." if pl else
+                "Show me a photo of the entrance to the room.")
+    if q["flags"]:
+        return ("Czy widzisz na modelu ścianę w złym miejscu?" if pl else
+                "Is any wall in the wrong place?")
+    if missing and wall and not seen:
+        return ("Zrób zdjęcie tej ściany od narożnika do narożnika." if pl else
+                "Take a photo of this wall from corner to corner.")
+    if state == "unchecked":
+        return ("Ile jest od podłogi do sufitu przy drzwiach? Jeśli masz miarkę, sprawdź tę wysokość." if pl else
+                "If you have a tape measure, how high is the ceiling beside the door?")
+    if missing:
+        return (f"Pokaż na zdjęciu jeden brakujący element z grupy „{missing[0]}”." if pl else
+                f"Show me one missing item in a photo ({missing[0]}).")
+    return ("Czy wejście jest we właściwym miejscu?" if pl else "Is the entrance in the right place?")
+
+
+def iteration(case, data, ask, change, lang=None, focus_wall=None):
     """Keep feedback separate from the geometry and photo fingerprints."""
     path = case / "report.json"
     previous = read_record(path) if path.is_file() and not path.is_symlink() else {}
@@ -243,30 +270,39 @@ def iteration(case, data, ask, change):
     weak = min(walls, key=lambda f: f["percent"]) if walls else None
     missing = [g["kind"] for g in q["details"] if not g["records"] or g["unresolved"]
                or g["with_photo"] < g["records"]]
-    next_step = q["next_action"]
+    lang = lang or prior.get("lang", "en")
+    if lang not in ("en", "pl"):
+        raise ValueError("Choose en or pl for the interface")
+    pl = lang == "pl"
     inventory = case / "details.json"
     views = read_record(inventory).get("wall_photos", []) if inventory.is_file() else []
-    seen = {shot["wall"] for shot in views}
-    if (weak and missing and weak["name"].lower() not in seen and not q["flags"]
-            and q["dimensions"]["state"] == "unchecked" and q["scope"] == "room"):
-        next_step = (f"Photograph the {weak['name']} wall from corner to corner. "
-                     "Include one feature you can identify on the scan.")
+    reuse = same and lang == prior.get("lang", "en")
+    wall = None
+    if q["scope"] == "room":
+        if focus_wall:
+            wall = None if focus_wall == "none" else focus_wall.title()
+        elif reuse and (not ask or ask == prior.get("ask")):
+            wall = prior.get("wall")
+        elif weak and not ask and missing and not views and not q["flags"]:
+            wall = weak["name"]
+    face = next((f for f in walls if f["name"] == wall), None)
+    reuse = reuse and wall == prior.get("wall")
     if not ask:
-        ask = prior.get("ask", next_step) if same else next_step
+        ask = prior.get("ask") if reuse else None
+        ask = ask or next_request(q, pl, data["config"].get("home"), missing, wall, views)
     if not change:
-        if same:
+        if same and lang == prior.get("lang", "en"):
             change = prior.get("change", "")
-        elif number:
-            change = ("Survey updated. Recheck the geometry." if previous.get("review_id") != data["review_id"]
-                      else "Evidence updated. Check the linked details.")
+        elif not same and number:
+            change = ("Model uwzględnia ostatnią poprawkę." if pl else "Updated the view with your latest change.")
         else:
             change = ""
     for msg in (ask, change):
         if not isinstance(msg, str) or len(msg) > 500:
             raise ValueError("Use brief review messages up to 500 characters")
-    unchanged = same and ask == prior.get("ask") and change == prior.get("change")
+    unchanged = reuse and ask == prior.get("ask") and change == prior.get("change")
     return dict(number=number if unchanged else number + 1, ask=ask, change=change, missing=missing,
-                wall=weak["name"] if weak else None, support=weak["percent"] if weak else None,
+                lang=lang, wall=wall, support=face["percent"] if face else None,
                 dimensions=q["dimensions"]["state"], warning=next(iter(q["flags"]), None),
                 wall_photos=len(views))
 
@@ -278,7 +314,8 @@ def check_output(path):
 
 def replace(path, body):
     check_output(path)
-    f = tempfile.NamedTemporaryFile(dir=path.parent, delete=False, mode="w", encoding="utf-8")
+    mode = {"mode": "wb"} if isinstance(body, bytes) else {"mode": "w", "encoding": "utf-8"}
+    f = tempfile.NamedTemporaryFile(dir=path.parent, delete=False, **mode)
     try:
         with f:
             f.write(body)
@@ -287,14 +324,19 @@ def replace(path, body):
         Path(f.name).unlink(missing_ok=True)
 
 
-def prepare(case, *, ask=None, change=None):
+def prepare(case, *, ask=None, change=None, lang=None, focus_wall=None):
     # Import here so that reading a report or exporting CAD needs no preview.
     import viewer
-    for path in (case / "report.json", case / "review.html"):
+    import inspection
+    for path in (case / "report.json", case / "review.html", case / "agent-views.png"):
         check_output(path)
+    if (case / "agent-views.png").exists():
+        report_path = case / "report.json"
+        if not report_path.is_file() or "inspection" not in read_record(report_path):
+            raise ValueError("Move the unrelated agent-views.png out of this case before updating")
     volume = Sample(360000)
     data = inspect(case, volume)
-    data["iteration"] = iteration(case, data, ask, change)
+    data["iteration"] = iteration(case, data, ask, change, lang, focus_wall)
     room = viewer.preview(case, data, volume)
     template = (HERE / "review.html").read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=True, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
@@ -302,8 +344,11 @@ def prepare(case, *, ask=None, change=None):
     page = before + room + after.replace("__SURVEY_DATA__", payload)
     report = {k: v for k, v in data.items() if k not in ("plan", "points")}
     report["has_plan"] = bool(data["plan"])
+    sheet, report["inspection"] = inspection.sheet(volume.rows, data)
+    report["inspection"]["sha256"] = hashlib.sha256(sheet).hexdigest()
     if fingerprint(inputs(case)) != data["review_id"] or inventory_id(case) != data["inventory_id"]:
         raise ValueError("Survey or evidence changed. Run the review again.")
+    replace(case / "agent-views.png", sheet)
     replace(case / "report.json", json.dumps(report, indent=2, allow_nan=False))
     replace(case / "review.html", page)
     print(f"{data['count']:,} points, {data['in_slice']:,} in section. Review {data['review_id'][:10]}")

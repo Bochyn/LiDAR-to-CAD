@@ -11,7 +11,7 @@ Use the numbers from the current case. These are example conversations.
 | Evidence | What to tell the person |
 | --- | --- |
 | Missing centre of the ceiling | “I can trace the walls. Only their top edges appear near the ceiling. Can you sweep across the middle of the ceiling from the doorway?” |
-| Low coverage behind a wardrobe | “The wardrobe hides the west wall. I’ll compare the exposed strip above it with the corner at the door. If they disagree, I’ll leave that wall approximate.” |
+| Low coverage behind a wardrobe | “The wardrobe hides the wall behind it. I’ll compare the exposed strip above it with the corner at the door. If they disagree, I’ll leave that wall approximate.” |
 | No independent distances | “I can show the room in 3D. To check its size, could you measure between the two bare walls by the window and mark the ends on the sketch?” |
 | A local discrepancy | “The scan is 18 mm narrower by the window. Your limit is 10 mm. Was the tape against the plaster on both sides, or did one end touch trim?” |
 | One close-up, no wall view | “I see the outlet. I can’t tell which side of the door it’s on. Can you take one photo showing both?” |

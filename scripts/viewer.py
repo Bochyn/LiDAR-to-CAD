@@ -2,6 +2,7 @@
 import argparse
 import base64
 import csv
+import importlib.util
 import json
 import random
 import re
@@ -252,6 +253,26 @@ def compose(case, document, shell, config, scan, frame=None, volume=None):
     return payload, enriched
 
 
+def spaces(config, bounds):
+    """Named camera targets in one shared frame. They never add or move geometry."""
+    zones = config.get("spaces", [])
+    if not isinstance(zones, list):
+        raise ValueError("Use a list of spaces")
+    result, names = [], set()
+    for zone in zones:
+        if not isinstance(zone, dict):
+            raise ValueError("Use a name and a rect_mm for each space")
+        name = text(zone["name"])
+        x0, y0, x1, y1 = cloud.finite(zone["rect_mm"], 4)
+        if (len(name) > 60 or name.casefold() in names or
+                not (bounds[0]-100 <= x0 < x1 <= bounds[3]+100 and
+                     bounds[1]-100 <= y0 < y1 <= bounds[4]+100)):
+            raise ValueError("Give each space a unique short name and a rectangle inside the scan")
+        names.add(name.casefold())
+        result.append(dict(name=name, rect_mm=[x0, y0, x1, y1]))
+    return result
+
+
 def render(payload):
     data = json.dumps(payload, allow_nan=False, ensure_ascii=True, separators=(",", ":"))
     template = (HERE / "viewer.html").read_text(encoding="utf-8")
@@ -304,6 +325,9 @@ def preview(case, data, sample):
         payload = dict(title="Scan preview", items=items, photos=photos, bounds=bounds,
                        frame=bounds, boxes=[], unscaled=True, **volume)
     payload["iteration"] = data["iteration"]
+    payload["lang"] = data["iteration"]["lang"]
+    payload["spaces"] = spaces(data["config"], payload["bounds"])
+    payload["home"] = bool(data["config"].get("home") or payload["spaces"])
     payload["walls"] = []
     doc = scene.read_record(case / "details.json") if (case / "details.json").exists() else {}
     budget = 60_000_000 - sum(len(uri.split(",")[1]) * 3 // 4 for uri in payload["photos"])
@@ -314,13 +338,25 @@ def preview(case, data, sample):
     return render(payload)
 
 
-def demo_html():
+def embed_rhino(payload, solids):
+    """Use exactly the solids drawn in this view. Only embed an archive that reopens."""
+    import export_rhino
+    with tempfile.TemporaryDirectory() as root:
+        source, target = Path(root) / "parts.json", Path(root) / "room.3dm"
+        source.write_text(json.dumps(solids, allow_nan=False), encoding="utf-8")
+        export_rhino.export(str(source), str(target))
+        payload["download3dm"] = base64.b64encode(target.read_bytes()).decode("ascii")
+
+
+def demo_html(with_3dm=False):
     # Fixed fictional inputs. No receipt is created or accepted by this shortcut.
     with tempfile.TemporaryDirectory() as root:
         case = Path(root) / "room"
         review.demo(case)
         data = review.inspect(case)
-        payload, _ = pack(case, data, build.room_scene(data))
+        payload, solids = pack(case, data, build.room_scene(data))
+        if with_3dm:
+            embed_rhino(payload, solids)
         return render(payload)
 
 
@@ -328,7 +364,7 @@ def save(path, html):
     scene.publish_new_file(path, ".html", lambda tmp: tmp.write_text(html, encoding="utf-8"))
 
 
-def create(case, out, model=None, scene_out=None):
+def create(case, out, model=None, scene_out=None, *, with_3dm=False):
     model = model or case / "model"
     receipt = scene.read_record(model / "verified.json")
     data = review.inspect(case)
@@ -344,6 +380,13 @@ def create(case, out, model=None, scene_out=None):
     if shell.get("review_id") != data["review_id"]:
         raise ValueError("Use the model from the same review")
     payload, enriched = pack(case, data, shell)
+    report = case / "report.json"
+    if report.is_file() and not report.is_symlink():
+        last = scene.read_record(report)
+        if last.get("review_id") == data["review_id"] and last.get("iteration", {}).get("lang") == "pl":
+            payload["lang"] = "pl"
+    if data["config"].get("spaces"):
+        payload["spaces"] = spaces(data["config"], payload["bounds"])
     if review.inventory_id(case) != data["inventory_id"]:
         raise ValueError("Inventory changed during packing. Retry.")
     if receipt.get("inventory_id") != data["inventory_id"]:
@@ -352,6 +395,8 @@ def create(case, out, model=None, scene_out=None):
     if review.fingerprint(review.inputs(case)) != data["review_id"]:
         raise ValueError("Inputs changed during packing. Repeat the review.")
     scene.check_new_output(out, ".html")
+    if with_3dm:
+        embed_rhino(payload, enriched)
     if scene_out:
         scene.publish_new_file(scene_out, ".json", lambda tmp: tmp.write_text(
             json.dumps(enriched, indent=2, allow_nan=False) + "\n", encoding="utf-8"))
@@ -369,22 +414,25 @@ def main():
     source.add_argument("case", nargs="?", type=Path)
     parser.add_argument("--approval", type=Path, help="Build and pack a new model from the human review download")
     parser.add_argument("--out", type=Path, help="New HTML path, default CASE/room.html or ./room.html")
+    parser.add_argument("--with-3dm", action="store_true", help="Embed a checked Rhino download in the finished page")
     parser.add_argument("--model", type=Path, help="Folder from build.py, default CASE/model")
     parser.add_argument("--scene-out", type=Path, help="Optional new JSON scene with detail solids for CAD")
     args = parser.parse_args()
     out = args.out or (args.case or Path.cwd()) / "room.html"
     try:
+        if args.with_3dm and importlib.util.find_spec("rhino3dm") is None:
+            parser.error("Use an interpreter with rhino3dm or omit --with-3dm for an HTML-only walkthrough.")
         if args.demo:
             if args.model or args.scene_out or args.approval:
-                parser.error("--demo only accepts --out")
-            save(out, demo_html())
+                parser.error("--demo only accepts --out and --with-3dm")
+            save(out, demo_html(args.with_3dm))
         else:
             if args.approval:
                 scene.check_new_output(out, ".html")
                 model = args.model or args.case / "model"
                 build.build(args.case, args.approval, model, require_geometry=True)
                 args.scene_out = args.scene_out or model / "detailed.json"
-            create(args.case, out, args.model, args.scene_out)
+            create(args.case, out, args.model, args.scene_out, with_3dm=args.with_3dm)
     except (OSError, ValueError, TypeError, IndexError, KeyError, OverflowError, csv.Error, struct.error) as exc:
         parser.error(str(exc))
     print("Open", out.resolve().as_uri())

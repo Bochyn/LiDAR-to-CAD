@@ -12,6 +12,9 @@
 !/tests/
 !/tests/test_*.py
 !/examples/
+!/examples/home/
+!/examples/home/generate.py
+!/docs/home.html
 !/examples/room/
 !/examples/room/*.py
 !/examples/room/plan.png

@@ -25,6 +25,10 @@ header,footer,.tools,p,.mix,dt,.muted{color:var(--dim)}
 b{color:var(--ink)}
 header svg{vertical-align:-5px;margin-right:6px;color:var(--blue)}
 header{padding-bottom:12px}
+header,header .group{flex-wrap:wrap;gap:8px 18px}
+#download{color:var(--blue);font-weight:550;text-underline-offset:4px}
+#spaceRow{display:flex;align-items:center;gap:12px;padding:8px 0;color:var(--dim);font-size:14px}
+#space{min-width:0;max-width:70%;color:var(--blue);font-weight:550}
 header button{min-height:30px}
 nav{border-block:1px solid var(--line);justify-content:space-between;gap:8px;min-height:68px}
 .arrow{font-size:28px;width:50px;min-height:54px}
@@ -98,7 +102,12 @@ body.review{width:100%;max-width:none;padding:0;overflow:hidden}
 #revision{color:var(--blue);font:500 13px ui-monospace,Menlo,monospace}
 #task{font-size:clamp(19px,1.65vw,24px);font-weight:550;line-height:1.24;letter-spacing:-.03em;color:var(--ink);margin:10px 0}
 #delta,#gaps{font-size:14px;line-height:1.42}
-#warn{color:#963d14;font-size:14px}
+#warn{color:#8e411e;font-size:14px}
+#task,#delta,#gaps,#warn{text-wrap:pretty}
+#evidence #task{font-size:clamp(20px,1.9vw,28px);line-height:1.2}
+#work #delta{font-size:15px}
+.review #dims dd{font:500 15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.review #meta{margin-bottom:10px}
 #work button{min-height:32px;font-size:14px;text-align:left}
 #work .bar{flex-wrap:wrap;gap:8px}
 #wallView img{width:100%;height:auto;max-height:300px;object-fit:contain;display:block}
@@ -118,6 +127,7 @@ body.review{width:100%;max-width:none;padding:0;overflow:hidden}
 <noscript>Open this file in a browser with JavaScript enabled. The model and photos are embedded.</noscript>
 <header><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/><path d="m6 9 6-3 6 3v6l-6 3-6-3zM6 9l6 3 6-3m-6 3v6"/></svg><span id="title"></span></b><div class="group"><span id="source"></span><button id="theme" aria-label="Switch color theme">◐</button></div></header>
 <p id="outstanding" role="status" hidden></p>
+<label id="spaceRow" hidden><span id="spaceLabel">Explore</span><select id="space"></select></label>
 <nav aria-label="Details">
 <button class="arrow" id="prev" aria-label="Previous detail">←</button>
 <div id="place"><span id="count"></span><select id="choose" aria-label="Choose a detail"></select></div>
@@ -129,7 +139,7 @@ body.review{width:100%;max-width:none;padding:0;overflow:hidden}
 <button id="plan">Plan</button><button id="model">Model</button><button id="overlay" hidden>Overlay</button><button id="scan">Point cloud</button>
 </div><div class="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit room</button><button id="plus" aria-label="Zoom in">+</button></div></div>
 <div id="stage"><canvas id="geometry" aria-label="Room model. Drag to rotate."></canvas><canvas id="points" aria-label="LiDAR points"></canvas><span id="pick" hidden></span></div>
-<div class="mix"><span>Model</span><input id="mix" aria-label="Blend from model to point cloud" type="range" min="0" max="100" value="0"><span>Point cloud</span></div>
+<div class="mix"><span>Model</span><input id="mix" aria-label="Blend from model to point cloud" type="range" min="0" max="100" value="0"><span id="cloudLabel">Point cloud</span></div>
 <div class="caption"><span id="hint">Drag to orbit · Select a marker</span><span id="sample"></span></div>
 <p id="reading" class="mono" role="status" hidden></p>
 </section>
@@ -149,7 +159,7 @@ body.review{width:100%;max-width:none;padding:0;overflow:hidden}
 <div id="meta" aria-live="polite"></div><p id="note"></p><dl id="dims"></dl>
 </section></main>
 <section id="inventory" aria-label="Inventory">
-<label>Show<select id="filter" aria-label="Filter by kind"></select></label>
+<label><span id="show">Show</span><select id="filter" aria-label="Filter by kind"></select></label>
 <div id="badges"></div></section>
 <footer><span id="foot"></span><span>LiDAR to CAD · Mateusz Bochyński</span></footer>
 <script type="application/json" id="payload">__ROOM_DATA__</script>
@@ -163,6 +173,26 @@ const themeTarget=host?body:document.documentElement;
 const $=id=>root.getElementById(id), el=tag=>document.createElement(tag);
 const data=JSON.parse($('payload').textContent);
 const preview=!!data.preview, bare=preview&&!data.boxes.length;
+const pl=data.lang==='pl', say=(en,polish)=>pl?polish:en;
+if(pl){
+  document.documentElement.lang='pl';
+  const labels={plan:'Rzut',overlay:'Nakładka',scan:'Chmura',cloudLabel:'Chmura',fit:'Całość',
+    wide:'Cały kadr',crop:'Zbliżenie',show:'Pokaż',absent:'Brakuje zdjęcia',feedback:'Zgłoś poprawkę ↓',
+    spaceLabel:'Widok'};
+  for(const [id,label] of Object.entries(labels))$(id).textContent=label;
+  for(const [id,label] of Object.entries({minus:'Oddal',plus:'Przybliż',mix:'Od modelu do skanu',
+    geometry:'Przeciągnij, żeby obrócić model',points:'Punkty ze skanu',prev:'Poprzedni element',
+    next:'Następny element',choose:'Wybierz element',filter:'Rodzaj elementu',back:'Poprzednie zdjęcie',
+    forward:'Następne zdjęcie',theme:'Zmień motyw',wallPrev:'Poprzednia ściana',wallNext:'Następna ściana'}))
+    $(id).setAttribute('aria-label',label);
+}
+if(!preview&&data.download3dm){
+  const link=el('a');
+  link.id='download';link.download='model.3dm';
+  link.href='data:application/octet-stream;base64,'+data.download3dm;
+  link.textContent=say('Download model (.3dm) ↓','Pobierz model (.3dm) ↓');
+  $('source').before(link);
+}
 if(preview){
   body.classList.add('review');
   themeTarget.dataset.theme='light';
@@ -170,29 +200,35 @@ if(preview){
   $('overlay').hidden=bare;
   $('model').hidden=$('mix').parentNode.hidden=bare;
   const info=data.iteration;
-  $('revision').textContent='3D REVIEW  /  '+String(info.number).padStart(2,'0')+
-    (bare?'  ·  Scan only':'  ·  Proposed geometry');
+  $('revision').textContent=say('Next step','Następny krok')+'  /  '+String(info.number).padStart(2,'0');
   $('task').textContent=info.ask;
   $('delta').textContent=info.change;
   $('delta').hidden=!info.change;
-  const alerts=[];
-  if(bare)alerts.push('No supported shell yet. Showing the scan alone.');
-  if(info.dimensions==='unchecked')alerts.push('Scale unverified. No independent measurement yet.');
-  if(data.check)alerts.push(data.check);
-  if(info.warning&&info.warning!==info.ask)alerts.push(info.warning);
-  $('warn').textContent=alerts.join(' ');$('warn').hidden=!alerts.length;
-  $('gaps').textContent=[info.wall?info.wall+' wall · '+info.support+'% coverage.':'',
-    info.missing.length?'Missing photo or location · '+info.missing.join(', '):''].filter(Boolean).join(' ');
+  let warning='';
+  if(bare)warning=say('You can explore the scan while we check the walls.',
+                      'Możesz obejrzeć skan. Położenie ścian wymaga jeszcze sprawdzenia.');
+  else if(info.dimensions==='exceeded'||info.dimensions==='inconclusive'||data.check)
+    warning=say('The measurements need another check before you use them.',
+                'Wymiary wymagają ponownego sprawdzenia.');
+  else if(info.warning)warning=say('Some parts of the model may be misplaced. Check the plan.',
+                                 'Część modelu może być przesunięta. Sprawdź rzut.');
+  if(!bare&&info.dimensions==='unchecked')
+    warning+=(warning?' ':'')+say('Sizes are approximate until we check them with a tape.',
+                                  'Wymiary są orientacyjne do czasu sprawdzenia miarką.');
+  $('warn').textContent=warning;$('warn').hidden=!warning;
+  $('gaps').hidden=!info.missing.length;
+  $('gaps').textContent=say('Still to check · ','Do sprawdzenia · ')+info.missing.join(', ');
   $('look').hidden=bare||!['North','South','West','East'].includes(info.wall);
-  $('look').textContent='Face '+info.wall+' wall';
+  $('look').textContent=say('Show this wall','Pokaż tę ścianę');
   $('feedback').onclick=()=>{
+    document.getElementById('decision').open=true;
     const notes=document.getElementById('notes');
     notes.focus();notes.scrollIntoView({block:'center'});
   };
 }
 const items=data.items, frame=data.frame, limits=data.bounds;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:1});
+const fmt=n=>n.toLocaleString(pl?'pl-PL':'en-US',{maximumFractionDigits:1});
 let index=0, subset=items, picture=0, closeUp=false, plan=false;
 const light=()=>getComputedStyle(themeTarget).getPropertyValue('--sun')==='1';
 function theme(name){
@@ -204,14 +240,15 @@ window.addEventListener('message',e=>{
 $('theme').onclick=()=>theme(light()?'dark':'light');
 $('title').textContent=data.title;
 if(!preview)document.title=data.title+' · LiDAR to CAD';
-$('source').textContent=data.synthetic?'Synthetic example':'Private survey';
-$('foot').textContent=data.synthetic?'Fictional room · All reference images are renders.':'Contains private images and a sample of the survey. Keep this file local.';
-$('sample').textContent=fmt(data.count)+(preview?' / '+fmt(data.total):'')+' points · '+(data.colored?'RGB':'monochrome');
+$('source').textContent=data.synthetic?say('Synthetic example','Przykład fikcyjny'):say('Private survey','Prywatny model');
+$('foot').textContent=data.synthetic?say('Fictional room · All reference images are renders.','Przykład fikcyjny. Zdjęcia to wizualizacje.'):
+  say('Contains private images and a sample of the survey. Keep this file local.','Ten plik zawiera prywatne dane i fragment skanu. Zachowaj go dla siebie.');
+$('sample').textContent=preview?say('Working view','Widok roboczy'):fmt(data.count)+say(' points · ',' pkt · ')+(data.colored?'RGB':say('monochrome','bez koloru'));
 const notices=[];
-if(data.unscaled)notices.push('No independent scale check.');
-if(data.changed)notices.push('Details or photos changed after the geometry review. Check the inventory again.');
-if(data.check)notices.push(data.check);
-if(data.pending?.length)notices.push('Still to locate: '+data.pending.join(', ')+'.');
+if(data.unscaled)notices.push(say('No independent scale check.','Wymiary bez kontroli miarką.'));
+if(data.changed)notices.push(say('Details or photos changed after the geometry review. Check the inventory again.','Po sprawdzeniu ścian zmieniły się zdjęcia lub szczegóły. Sprawdź je jeszcze raz.'));
+if(data.check)notices.push(say(data.check,'Sprawdź rozbieżności w pomiarach.'));
+if(data.pending?.length)notices.push(say('Still to locate: ','Do ustalenia · ')+data.pending.join(', ').replace(/ unresolved\)/g,pl?' do sprawdzenia)':' unresolved)')+'.');
 $('outstanding').hidden=!notices.length;
 $('outstanding').textContent=notices.join(' ');
 const bytes=atob(data.cloud),raw=new Uint8Array(bytes.length);
@@ -243,6 +280,7 @@ const boxes=data.boxes.map(([id,layer,...b])=>({id,layer,b,item:parts.get(id)}))
 let wallFocus=null;
 function lookAt(name){
   if(bare)return;
+  $('space').value='';
   resetPick();focus=false;
   wallFocus=name.toLowerCase();
   mode('overlay');
@@ -250,13 +288,13 @@ function lookAt(name){
   move([yaw,6,...mid,1.22]);
 }
 if(data.walls?.length){
-  let at=0;
+  let at=data.walls.length-1;
   $('wallView').hidden=false;
   function showWall(change){
     at=(at+change+data.walls.length)%data.walls.length;
     const [name,src]=data.walls[at];
-    $('wallImage').alt=name+' wall';$('wallImage').src=src;
-    $('wallCaption').textContent=name+' wall · '+(at+1)+' / '+data.walls.length;
+    $('wallImage').alt=say('Wall photo','Zdjęcie ściany');$('wallImage').src=src;
+    $('wallCaption').textContent=(bare?say('Wall photo','Zdjęcie ściany'):say('Show this wall','Pokaż tę ścianę'))+' · '+(at+1)+' / '+data.walls.length;
     $('wallCaption').disabled=bare;
     $('wallCaption').onclick=()=>lookAt(name);
     if(change)lookAt(name);
@@ -464,8 +502,9 @@ function draw(){
     picked=hit<0?null:Array.from(cloud.subarray(3*hit,3*hit+3));
     $('reading').hidden=false;
     $('reading').textContent=picked?
-      'Scan sample · XYZ ['+picked.map(Math.round).join(', ')+'] mm. Rotate to check. Send these coordinates with a label to your agent.':
-      'No point here. Try a denser spot or another view.';
+      'XYZ ['+picked.map(Math.round).join(', ')+'] mm. '+say('Rotate to check. Send these coordinates with a label to your agent.',
+      'Obróć i sprawdź. Wyślij te liczby i nazwę elementu w rozmowie.'):
+      say('No point here. Try another view.','Brak punktu. Spróbuj pod innym kątem.');
   }
   $('pick').hidden=!picked;
   if(picked){
@@ -500,7 +539,9 @@ function move(goal){
 let blendMotion=0;
 function blend(value){
   if(value!==100||plan)resetPick();
-  $('hint').textContent=plan?'Horizontal section':value===100?'Drag to orbit · Tap for XYZ':empty?'Drag to orbit · Scroll to zoom':'Drag to orbit · Select a marker';
+  $('hint').textContent=plan?say('Horizontal section','Przekrój poziomy'):value===100?
+    say('Drag to rotate · Tap a point','Przeciągnij, by obrócić · Wskaż punkt'):empty?
+    say('Drag to rotate · Scroll to zoom','Przeciągnij, by obrócić'):say('Drag to rotate · Select a marker','Przeciągnij, by obrócić · Wybierz punkt');
   $('mix').value=value;
   $('geometry').style.opacity=preview?Math.min(1,(100-value)/27):1-value/100;
   $('points').style.opacity=value/100;
@@ -522,11 +563,15 @@ function mode(which){
   }
   blendMotion=requestAnimationFrame(tick);
 }
-for(const type of ['plan','model','overlay','scan'])$(type).onclick=()=>{if(type==='plan')wallFocus=null;mode(type)};
+for(const type of ['plan','model','overlay','scan'])$(type).onclick=()=>{
+  if(type==='plan'){wallFocus=null;if($('space').value)$('fit').click()}
+  mode(type);
+};
 $('look').onclick=()=>lookAt(data.iteration.wall);
 $('mix').oninput=e=>{cancelAnimationFrame(blendMotion);blend(+e.target.value)};
 let focus=false;
 function aim(){
+  $('space').value='';
   wallFocus=null;
   const it=items[index]||overview;
   if(!it.at){move([29,31,...mid,1]);return}
@@ -539,11 +584,28 @@ function zoomBy(multiplier){
   if(plan)mode('model');
   focus=true;
   const it=items[index]||overview;
-  move([view[0],view[1],...(picked||it.at||mid),Math.max(1,Math.min(14,view[5]*multiplier))]);
+  move([view[0],view[1],...(picked||($('space').value?view.slice(2,5):it.at)||mid),Math.max(1,Math.min(14,view[5]*multiplier))]);
 }
 $('plus').onclick=()=>zoomBy(1.65);
 $('minus').onclick=()=>view[5]<=1.65?$('fit').click():zoomBy(1/1.65);
 $('fit').onclick=()=>{resetPick();focus=false;aim()};
+if(data.spaces?.length){
+  $('spaceRow').hidden=false;
+  $('space').add(new Option(say('Entire home','Całe mieszkanie'),''));
+  data.spaces.forEach((s,i)=>$('space').add(new Option(s.name,String(i))));
+  $('space').onchange=()=>{
+    const zone=data.spaces[$('space').value];
+    if(!zone){$('fit').click();return}
+    resetPick();wallFocus=null;focus=false;
+    if(plan)mode(bare?'scan':preview?'overlay':'model');
+    const [x,y,u,v]=zone.rect_mm;
+    const inRoom=it=>it.at&&x<=it.at[0]&&it.at[0]<=u&&y<=it.at[1]&&it.at[1]<=v;
+    const target=subset.find(inRoom);
+    if(target)select(target,false);
+    const zoom=Math.min(14,Math.max(1,radius/Math.hypot(u-x,v-y,span[2])));
+    move([24,55,(x+u)/2,(y+v)/2,mid[2],zoom]);
+  };
+}
 let drag=null;
 $('geometry').onpointerdown=e=>{
   if(plan)return;
@@ -603,7 +665,7 @@ function evidence(){
   if(!shots.length){img.removeAttribute('src');return}
   img.alt=it.kind+' · '+it.name;
   img.onload=()=>{img.hidden=false;positionPhoto()};
-  img.onerror=()=>{$('absent').textContent='Image could not be decoded';$('absent').hidden=false};
+  img.onerror=()=>{$('absent').textContent=say('Could not open this photo.','Nie udało się otworzyć zdjęcia.');$('absent').hidden=false};
   img.style.left=img.style.top='0';
   img.src=data.photos[shots[picture][0]];
 }
@@ -641,13 +703,15 @@ function select(it,animate=true){
   resetPick();index=items.indexOf(it);picture=0;
   $('choose').value=String(index);
   $('count').textContent=String(subset.indexOf(it)+1).padStart(2,'0')+' / '+String(subset.length).padStart(2,'0');
-  $('meta').textContent=it.id+' · '+it.status+(!it.at?' · not located':'')+(it.wall?' · '+it.wall+' wall':'')+
-    (it.photos.length?' · '+(data.synthetic?'render':'photo'):'');
+  const status=pl?{measured:'pomiar',inferred:'ze skanu',assumed:'założenie',unverified:'do sprawdzenia'}[it.status]:it.status;
+  $('meta').textContent=it.id+' · '+status+(!it.at?say(' · not located',' · brak pozycji'):'')+
+    (it.photos.length?' · '+(data.synthetic?say('render','wizualizacja'):say('photo','zdjęcie')):'');
   $('note').textContent=it.note;
   $('dims').replaceChildren();
   for(const [k,v] of it.dims){
     const row=el('div'),label=el('dt'),measure=el('dd');
-    label.textContent=k;measure.textContent=fmt(v)+' mm';row.append(label,measure);$('dims').append(row);
+    label.textContent=(pl&&({Height:'Wysokość',Width:'Szerokość',Depth:'Głębokość','Above floor':'Od podłogi','Along wall':'Wzdłuż ściany'})[k])||k;
+    measure.textContent=fmt(v)+' mm';row.append(label,measure);$('dims').append(row);
   }
   labels.forEach((b,i)=>b.setAttribute('aria-current',i===index));
   evidence();
@@ -665,7 +729,7 @@ function filter(animate){
   $('prev').disabled=$('next').disabled=subset.length===1;
   select(subset.includes(items[index])?items[index]:subset[0],animate);
 }
-$('filter').add(new Option('All details ('+items.length+')',''));
+$('filter').add(new Option(say('All details (','Wszystkie (')+items.length+')',''));
 for(const k of new Set(items.map(it=>it.kind)))
   $('filter').add(new Option(k+' ('+items.filter(it=>it.kind===k).length+')',k));
 $('filter').onchange=()=>filter(true);
@@ -692,11 +756,13 @@ blend(preview?(bare?100:78):0);
 if(empty){
   root.querySelector('nav').hidden=$('inventory').hidden=$('frames').hidden=$('image').hidden=true;
   $('evidence').querySelector('.tools').hidden=true;
-  $('meta').textContent=preview?(bare?'Scan limits':'Proposed clear spans'):'Room overview';
-  $('note').textContent=preview?(bare?'These are scan extents, not room dimensions.':'No details recorded yet. Send your agent the requested evidence, then reopen this file.'):'No details located yet. Mark the wall and measure each centre from a named corner and the floor. Ask your agent to link the photos.';
-  for(const [i,name] of (preview&&!bare?['Width','Depth','Height']:['X span','Y span','Z span']).entries()){
+  const home=data.home||!!data.spaces?.length;
+  $('meta').textContent=home?say('Overall spans','Wymiary całości'):say('Room dimensions','Wymiary pokoju');
+  $('note').hidden=true;
+  $('meta').hidden=$('dims').hidden=bare;
+  for(const [i,name] of say(['Width','Depth','Height'],['Szerokość','Długość','Wysokość']).entries()){
     const row=el('div'),label=el('dt'),measure=el('dd');
-    label.textContent=name;measure.textContent=fmt(span[i])+' mm';row.append(label,measure);$('dims').append(row);
+    label.textContent=name;measure.textContent=(span[i]/1000).toFixed(2).replace('.',pl?',':'.')+' m';row.append(label,measure);$('dims').append(row);
   }
   draw();
 }else filter(false);

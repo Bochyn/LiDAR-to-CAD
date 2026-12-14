@@ -1,7 +1,9 @@
 """Synthetic files only. The demo has no power to approve a user's scan."""
 import base64
 import io
+import importlib.util
 import json
+import runpy
 from pathlib import Path
 import struct
 import sys
@@ -52,6 +54,29 @@ class ViewerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             viewer.create(self.case, html)
 
+    def test_published_home_has_two_views_and_the_matching_rhino_download(self):
+        root = Path(__file__).resolve().parents[1]
+        generate = runpy.run_path(str(root / "examples/home/generate.py"))
+        def payload(html):
+            return json.loads(html.split('id="payload">')[1].split('</script>')[0])
+
+        published = payload((root / "docs/home.html").read_text(encoding="utf-8"))
+        cad = base64.b64decode(published.pop("download3dm"), validate=True)
+        self.assertEqual(published, payload(generate["demo"]()))
+        self.assertTrue(published["synthetic"])
+        self.assertEqual(len(published["spaces"]), 2)
+        self.assertEqual(len(published["boxes"]), 13)
+        self.assertTrue(cad.startswith(b"3D Geometry File Format"))
+        if importlib.util.find_spec("rhino3dm"):
+            import export_rhino
+            home = self.case / "other"
+            home.mkdir()
+            generate["example"](home)
+            path = home / "home.3dm"
+            path.write_bytes(cad)
+            expected = scene.validate_scene(build.room_scene(review.inspect(home)))
+            export_rhino.check_model(str(path), expected)
+
     def test_stale(self):
         out = self.case / "room.html"
         with self.assertRaises((ValueError, FileNotFoundError)):
@@ -62,6 +87,28 @@ class ViewerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "review"):
             viewer.create(self.case, out)
         self.assertFalse(out.exists())
+
+    @unittest.skipUnless(importlib.util.find_spec("rhino3dm"), "requires rhino3dm")
+    def test_only_the_approved_room_gets_a_checked_download(self):
+        import export_rhino
+        out = self.case / "final.html"
+        review.prepare(self.case, lang="pl")
+        html = (self.case / "review.html").read_text()
+        self.assertNotIn('"download3dm":', html)
+        with self.assertRaises((ValueError, FileNotFoundError)):
+            viewer.create(self.case, out, with_3dm=True)
+        self.fixture()
+        scene_path = self.case / "detailed.json"
+        viewer.create(self.case, out, scene_out=scene_path, with_3dm=True)
+        payload = json.loads(out.read_text().split('id="payload">')[1].split('</script>')[0])
+        self.assertEqual(payload["lang"], "pl")
+        file = self.case / "download.3dm"
+        file.write_bytes(base64.b64decode(payload["download3dm"], validate=True))
+        export_rhino.check_model(str(file), scene.load_scene(scene_path))
+        self.assertEqual(len(payload["boxes"]), 26)
+        self.assertNotIn(str(self.case).encode(), file.read_bytes())
+        self.assertNotIn("download3dm", json.loads(
+            viewer.demo_html().split('id="payload">')[1].split('</script>')[0]))
 
     def test_reject_bad_evidence(self):
         obj = self.doc["items"][0]

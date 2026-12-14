@@ -18,8 +18,13 @@ from scene import read_record
 
 def brief(case, report):
     q = report["quality"]
+    sheet = case / "agent-views.png"
+    if (sheet.is_symlink() or not sheet.is_file() or sheet.stat().st_size > 5_000_000 or
+            hashlib.sha256(sheet.read_bytes()).hexdigest() != report.get("inspection", {}).get("sha256")):
+        raise ValueError("The private inspection sheet needs an update.")
     return {
         "review": str((case / "review.html").resolve()),
+        "inspection": dict(report["inspection"], path=str(sheet.resolve())),
         "review_id": report["review_id"][:10],
         "inventory_id": (report["inventory_id"] or "")[:10],
         "view": "cloud" if q["geometry"] == "section_only" else "cloud+proposal",
@@ -43,11 +48,11 @@ def status(case):
     return brief(case, report)
 
 
-def update(case, *, ask=None, change=None, photo=None, wall=None, item=None):
+def update(case, *, photo=None, wall=None, item=None, **guidance):
     if (photo is not None) != bool(wall or item) or (wall and item):
         raise ValueError("Use --photo with either --wall or --item")
     if not photo:
-        return brief(case, review.prepare(case, ask=ask, change=change))
+        return brief(case, review.prepare(case, **guidance))
     path, folder = case / "details.json", case / "photos"
     if path.is_symlink() or folder.is_symlink() or photo.is_symlink() or not photo.is_file():
         raise ValueError("Use regular local files and folders")
@@ -81,10 +86,10 @@ def update(case, *, ask=None, change=None, photo=None, wall=None, item=None):
     viewer.photo(folder, name, 5_000_000)
     body = json.dumps(doc, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
     if original is not None and doc == json.loads(original):
-        return brief(case, review.prepare(case, ask=ask, change=change))
+        return brief(case, review.prepare(case, **guidance))
     review.replace(path, body)
     try:
-        return brief(case, review.prepare(case, ask=ask, change=change))
+        return brief(case, review.prepare(case, **guidance))
     except Exception:
         if path.read_text(encoding="utf-8") == body:
             if original is None:
@@ -102,6 +107,7 @@ def main():
     start.add_argument("--up", required=True, choices=list("xyz"))
     start.add_argument("--units", required=True, choices=list(cloud.UNITS))
     start.add_argument("--want", action="append", default=[])
+    start.add_argument("--home", action="store_true", help="Keep a connected multi-room scan intact. Skip the single-room fit.")
     start.add_argument("--tolerance-mm", type=float)
     edit = commands.add_parser("update", help="Refresh the same review after evidence or survey edits")
     edit.add_argument("--photo", type=Path)
@@ -109,6 +115,9 @@ def main():
     group.add_argument("--wall", choices=["north", "south", "west", "east"])
     group.add_argument("--item", help="Existing detail ID")
     for cmd in (start, edit):
+        cmd.add_argument("--lang", choices=["en", "pl"], help="Remember the person's interface language")
+        cmd.add_argument("--focus-wall", choices=["north", "south", "west", "east", "none"],
+                         help="Which wall the next request concerns, independent of the photo just supplied")
         cmd.add_argument("--ask", help="One specific next action in the person's language")
         cmd.add_argument("--change", help="Briefly explain what changed")
     for cmd in (start, edit, commands.add_parser("status", help="Read the current handoff as JSON")):
@@ -118,9 +127,11 @@ def main():
         with contextlib.redirect_stdout(io.StringIO()):
             if a.action == "start":
                 result = brief(a.case, prepare.start(a.scan, a.case, a.units, a.up, a.want,
-                                                     a.tolerance_mm, ask=a.ask, change=a.change))
+                                                     a.tolerance_mm, home=a.home, lang=a.lang,
+                                                     focus_wall=a.focus_wall, ask=a.ask, change=a.change))
             elif a.action == "update":
-                result = update(a.case, ask=a.ask, change=a.change, photo=a.photo, item=a.item, wall=a.wall)
+                result = update(a.case, ask=a.ask, change=a.change, photo=a.photo, item=a.item,
+                                wall=a.wall, lang=a.lang, focus_wall=a.focus_wall)
             else:
                 result = status(a.case)
         print(json.dumps(result, ensure_ascii=False, allow_nan=False))

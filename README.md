@@ -1,10 +1,12 @@
 # <img src="docs/logo.png" width="40" height="40" align="top" alt=""> LiDAR to CAD
 
-**See your scan in 3D from the first review. Refine the room with your agent, one photo or measurement at a time.**
+**See your home in 3D. Your agent guides you from the first scan to a room you can explore in a browser.**
 
-[Download the example and field guide (ZIP)](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.5.0.zip) · [Copy the prompt](#copy-this-into-your-agent) · [What to capture](references/capture.md)
+Try it first. [Download the examples](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.6.0.zip), unzip once and open **`docs/home.html`**. Switch between the living room and study, drag to rotate, then choose **Download model (.3dm)**. Everything in the example is fictional.
 
-Unzip the folder. Open `docs/review.html` to inspect the scan and `docs/room.html` in a desktop browser. Press **←** and **→** to move between the window, sill, outlets, door and switch. Select **Outlet** to see two plates. Pick **G01**, try **Close-up**, then drag the slider from the model to the original points. Both layers share the same camera. Each of the two views shows the same plate. All demo images are rendered.
+[Copy the prompt](#copy-this-into-your-agent) · [What to capture](references/capture.md)
+
+In the same folder, open `docs/review.html` to inspect the scan and `docs/room.html` in a desktop browser. Press **←** and **→** to move between the window, sill, outlets, door and switch. Select **Outlet** to see two plates. Pick **G01**, try **Close-up**, then drag the slider from the model to the original points. Both layers share the same camera. Each of the two views shows the same plate. All demo images are rendered.
 
 ![The interactive room viewer with a selected window, 3D cutaway, reference render and dimensions.](docs/viewer.png)
 
@@ -14,21 +16,21 @@ This repository contains the MIT-licensed skill, local tools and a **fictional r
 
 ## Copy this into your agent
 
-Use a coding agent that can run Python and read local files. Give it a new private folder **outside the repository**. Your agent prepares the files and runs the commands.
+Choose a coding agent that can work with local files and run Python. Paste this message. You can start with just your phone or send a scan you already have.
 
 ```text
-Clone https://github.com/Bochyn/lidar-to-cad.git at v0.5.0 into a
-new folder and follow SKILL.md. Help me scan one room in my language.
-Keep my originals and work locally. Ask before sharing any files.
-
-If I have no scan, guide my walk, export and photos before I start.
-Otherwise inspect my files now. Ask what I want to find. Use
-scripts/room_tool.py to show the 3D scan and proposed walls in
-review.html first. Ask for one useful photo, measurement or correction.
-After each reply update that same view and show what changed.
-Keep gaps visible. Wait for my approval before making room.html
-or exporting the final model.
+Use https://github.com/Bochyn/lidar-to-cad at v0.6.0 and follow SKILL.md.
+Help me see my home in 3D. Speak my language, handle the files and
+give me one step at a time. Start with what I have. Show me the scan
+in my browser and update the same view as we go. Ask before sharing
+anything. Wait for my approval before making the final model.
 ```
+
+**What happens next?** If you have an iPhone with LiDAR, your agent can guide you in [Modelar](https://apps.apple.com/app/id1572844190). A photo of the wall may be enough to identify a missing window. Before asking you to walk around again, the agent checks the photos and scan. If you have already left, continue with what you have.
+
+For a **whole apartment**, say which rooms connect. A single scan through the doorways helps the agent keep everything in one place. The agent traces the walls and adds room names. Separate scans need shared landmarks and checks to join them. You can explore rooms separately while that is unresolved.
+
+For a **furniture idea**, give the agent the exact piece and where you want it. Ask for a separate arrangement. Verify tight spaces with a tape before buying.
 
 Already cloned? Point your agent at [SKILL.md](SKILL.md). Keep this folder together for tools that discover skills by directory. Start with the available evidence. Your agent can write the additional code for an unusual room.
 
@@ -38,11 +40,11 @@ Open **`review.html` first**. Drag to orbit. Switch between **Point cloud**, **O
 
 Your agent might ask for the wall with the window. Send a wide photo. Reopen the same file when your agent updates it. The review number, new image and next question appear beside the scan. Use the photo caption to face that wall. A photo can identify a switch. Two offsets can put it on the wall. Once it has a position, select its marker and compare it with the original points.
 
-Use **Plan & checks** for the measured sketch and differences. **Request a change** lets you write a correction. Send the downloaded file to your agent, or just describe the issue in chat. You decide when to approve the proposed geometry.
+Use **Plan & checks** for the measured sketch and differences. When ready, choose **Finish** and return the small confirmation file in chat. Ask for a 3DM download if you want to edit the model in Rhino. **Request a change** lets you write a correction. Send the downloaded file to your agent, or just describe the issue in chat. You decide when to approve the proposed geometry.
 
 ## How good is my scan?
 
-Try `docs/review.html` from the ZIP without installing anything. For your own room, your agent opens the generated `review.html` with you before building. Pick a surface under **Surface coverage**. The green line locates it on the plan. Blue cells show where the cloud supports that face. Grey areas may be a wardrobe, a recess or a missed patch. Ask the agent to check another cut and the photos before going back.
+Try `docs/review.html` from the ZIP without installing anything. For your own room, your agent opens the generated `review.html` with you before building. Open **Plan & checks**. Pick a surface under **Surface coverage**. The green line locates it on the plan. Blue cells show where the cloud supports that face. Grey areas may be a wardrobe, a recess or a missed patch. Ask the agent to check another cut and the photos before going back.
 
 Three questions matter.
 
@@ -54,7 +56,7 @@ The [quality guide](references/quality.md) explains the calculation and how to a
 
 ## What to bring back
 
-Open `docs/field-guide.html` from the [unzipped kit](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.5.0.zip) in a browser. Check a sample export, record your readings and save a personal prompt and CSV before closing the page. The form keeps your input in memory only.
+Open `docs/field-guide.html` from the [unzipped kit](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.6.0.zip) in a browser. Check a sample export, record your readings and save a personal prompt and CSV before closing the page. The form keeps your input in memory only.
 
 1. **One cloud.** On a LiDAR iPhone try [Modelar](https://apps.apple.com/app/id1572844190). Choose **Point Cloud → PLY** with colour, **Z up** and metres if available. Save the settings. Already have a Y-up scan? Give your agent that file and its axis. A single capture is enough to start. [Other apps and exports](references/capture.md#start-on-the-phone).
 2. **A slow walk.** For a new scan, check a corner and the doorway first. Sweep from floor to ceiling with overlapping views. Lower the phone to look under sills and desks. Return to the entrance and check for gaps.
@@ -68,12 +70,14 @@ For one room the builder uses opposing surfaces and openings specified by the ag
 Generate the standalone example from the included inputs. The result is the same page as [docs/room.html](docs/room.html).
 
 ```sh
-git clone --branch v0.5.0 --depth 1 https://github.com/Bochyn/lidar-to-cad.git
+git clone --branch v0.6.0 --depth 1 https://github.com/Bochyn/lidar-to-cad.git
 cd lidar-to-cad
 python3 scripts/viewer.py --demo
 ```
 
 Open `room.html`. The demo reads only the fictional example. For a real room, you first review the survey and save your own decision.
+
+To regenerate the two-room example with a checked download, run `python3 examples/home/generate.py new-home.html --with-3dm` using an interpreter with `rhino3dm`. The two rooms share one partition with an open passage. The rectangles in `spaces` control camera views. The walls come from the separate `layout` recipe.
 
 ## Inspect the steps behind the example
 
@@ -83,9 +87,9 @@ python3 scripts/review.py --demo
 
 ![Fictional studio with a plan overlay and a coverage map. The south wall shows a doorway. Tape check W2 differs by −18.1 mm.](docs/scan-review.png)
 
-1. Open `work/demo/review.html` in a browser. Select **South** under **Surface coverage** to see the door opening. Fade the drawing. Does **E** match the door jamb? Click **W2** to locate the width near the window. It differs from the tape by about 18 mm. See **Proposed geometry** for the effect of using the width at the door for the entire room.
-2. Try **Edit pairs** to correct a match. If something is wrong, add a note and choose **Request changes**. Pass `changes.json` to the agent and review the revised overlay.
-3. When you agree, check both statements and choose **Save approval**. Give `approval.json` to your agent or place it in `work/demo/`. Use the actual downloaded file.
+1. Open `work/demo/review.html` in a browser. Choose **Plan & checks**. Select **South** under **Surface coverage** to see the door opening. Fade the drawing. Does **E** match the door jamb? Click **W2** to locate the width near the window. It differs from the tape by about 18 mm. See **Proposed geometry** for the effect of using the width at the door for the entire room.
+2. Try **Edit pairs** to correct a match. If something is wrong, add a note and choose **Save corrections**. Pass `changes.json` to the agent and review the revised overlay.
+3. When you agree, choose **Finish**, check both statements and choose **Confirm and download**. Give `approval.json` to your agent or place it in `work/demo/`. Use the actual downloaded file.
 4. Build the measured room. The script refuses changed inputs and existing output folders.
 
 ```sh
@@ -101,6 +105,8 @@ python3 scripts/viewer.py work/demo --scene-out work/demo/model/detailed.json
 Open `work/demo/room.html`. The viewer can also package a real case with photos and [your own inventory](references/viewer.md).
 
 ## Optional CAD files
+
+The agent can include a verified Rhino download directly in the finished HTML with `viewer.py --with-3dm`. The agent needs `rhino3dm` for that step. The person downloading the file needs only a browser. The preview has no final download. Keep both versions private.
 
 Choose the exports you need. For [IFC4](references/export.md#simple-ifc4), use a Python environment with IfcOpenShell. For the Rhino file, use a Python environment with `rhino3dm` installed. For Blender, use Blender's command-line executable. See [setup and verification](references/export.md) for platform paths and a virtual environment.
 
@@ -126,9 +132,11 @@ For a new single-room scan in metres with Z up, the agent can start with one com
 python3 scripts/room_tool.py start ../Bedroom.PLY ../my-room --units m --up z --want Door --want Outlet --want Radiator
 ```
 
+For a connected scan add `--home` and follow [the apartment procedure](references/first-room.md#several-rooms). For Polish use `--lang pl`. English is the default. The private `agent-views.png` gives your agent two plan cuts and, when a rectangular room fits, four wall views.
+
 After a photo or correction, use [the agent commands](references/first-room.md#update-one-review). They return JSON with the current path, revision, warnings and one next step. Any coding agent with Python and local file access can run them. The file is offline. Refresh it after each update.
 
-Open the resulting review locally. The script proposes an orientation, a cut height and, where opposing patches support it, a rectangular shell. The agent checks the faces, adds openings, photos and measurements and updates the review. Check the entrance and the proposed spans. Use **Request changes** for a mismatch. Only you should choose **Save approval**.
+Open the resulting review locally. The script proposes an orientation, a cut height and, where opposing patches support it, a rectangular shell. The agent checks the faces, adds openings, photos and measurements and updates the review. Check the entrance and the proposed spans. Describe a mismatch in chat or use **Save corrections**. Only you should choose **Confirm and download**.
 
 After you return the downloaded decision, the agent can build the reviewed layout, your page and the detailed export scene at once.
 
