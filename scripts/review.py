@@ -4,9 +4,11 @@ import base64
 import csv
 import hashlib
 import json
+import os
 import runpy
 import shutil
 import struct
+import tempfile
 from pathlib import Path
 
 from check_scale import compare, positive
@@ -79,7 +81,13 @@ def inventory_id(case, document=None):
         document = read_record(path)
     if not isinstance(document.get("items", []), list):
         raise ValueError("Use an items list in details.json")
-    for item in document.get("items", []):
+    wall_photos = document.get("wall_photos", [])
+    if not isinstance(wall_photos, list) or not all(
+        isinstance(shot, dict) and shot.get("wall") in ("north", "east", "south", "west")
+        for shot in wall_photos
+    ):
+        raise ValueError("Wall photos need a local wall name and filename")
+    for item in [*document.get("items", []), {"photos": wall_photos}]:
         if not isinstance(item, dict):
             raise ValueError("Each item must be an object")
         for shot in item.get("photos", []):
@@ -178,14 +186,14 @@ def axis_note(config, sections):
     return note
 
 
-def inspect(case):
+def inspect(case, volume=None):
     paths = inputs(case)
     manifest, scan, image, tape = paths
     key = fingerprint(paths)
     config = read_record(manifest)
     validate_anchors(config.get("anchors", []))
     sample = Sample()
-    data = survey(scan, config, sample=sample)
+    data = survey(scan, config, sample=sample, volume=volume)
     data["review_id"] = key
     inventory = case / "details.json"
     if inventory.is_symlink():
@@ -221,31 +229,97 @@ def inspect(case):
     return data
 
 
-def prepare(case):
-    data = inspect(case)
+def iteration(case, data, ask, change):
+    """Keep feedback separate from the geometry and photo fingerprints."""
+    path = case / "report.json"
+    previous = read_record(path) if path.is_file() and not path.is_symlink() else {}
+    prior = previous.get("iteration", {})
+    number = prior.get("number", 0)
+    if type(number) is not int or number < 0:
+        raise ValueError("Invalid previous review number")
+    same = all(previous.get(k) == data[k] for k in ("review_id", "inventory_id"))
+    q = data["quality"]
+    walls = [f for f in q["surfaces"] if f["axis"] != "z" and f["eligible"]]
+    weak = min(walls, key=lambda f: f["percent"]) if walls else None
+    missing = [g["kind"] for g in q["details"] if not g["records"] or g["unresolved"]
+               or g["with_photo"] < g["records"]]
+    next_step = q["next_action"]
+    inventory = case / "details.json"
+    views = read_record(inventory).get("wall_photos", []) if inventory.is_file() else []
+    seen = {shot["wall"] for shot in views}
+    if (weak and missing and weak["name"].lower() not in seen and not q["flags"]
+            and q["dimensions"]["state"] == "unchecked" and q["scope"] == "room"):
+        next_step = (f"Photograph the {weak['name']} wall from corner to corner. "
+                     "Include one feature you can identify on the scan.")
+    if not ask:
+        ask = prior.get("ask", next_step) if same else next_step
+    if not change:
+        if same:
+            change = prior.get("change", "")
+        elif number:
+            change = ("Survey updated. Recheck the geometry." if previous.get("review_id") != data["review_id"]
+                      else "Evidence updated. Check the linked details.")
+        else:
+            change = ""
+    for msg in (ask, change):
+        if not isinstance(msg, str) or len(msg) > 500:
+            raise ValueError("Use brief review messages up to 500 characters")
+    unchanged = same and ask == prior.get("ask") and change == prior.get("change")
+    return dict(number=number if unchanged else number + 1, ask=ask, change=change, missing=missing,
+                wall=weak["name"] if weak else None, support=weak["percent"] if weak else None,
+                dimensions=q["dimensions"]["state"], warning=next(iter(q["flags"]), None),
+                wall_photos=len(views))
+
+
+def check_output(path):
+    if path.is_symlink() or (path.exists() and (not path.is_file() or path.stat().st_nlink != 1)):
+        raise ValueError(f"Expected a regular output file at {path}")
+
+
+def replace(path, body):
+    check_output(path)
+    f = tempfile.NamedTemporaryFile(dir=path.parent, delete=False, mode="w", encoding="utf-8")
+    try:
+        with f:
+            f.write(body)
+        os.replace(f.name, path)
+    finally:
+        Path(f.name).unlink(missing_ok=True)
+
+
+def prepare(case, *, ask=None, change=None):
+    # Import here so that reading a report or exporting CAD needs no preview.
+    import viewer
+    for path in (case / "report.json", case / "review.html"):
+        check_output(path)
+    volume = Sample(360000)
+    data = inspect(case, volume)
+    data["iteration"] = iteration(case, data, ask, change)
+    room = viewer.preview(case, data, volume)
     template = (HERE / "review.html").read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=True, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
-    html = template.replace("__SURVEY_DATA__", payload)
+    before, after = template.split("__ROOM_FRAME__")
+    page = before + room + after.replace("__SURVEY_DATA__", payload)
     report = {k: v for k, v in data.items() if k not in ("plan", "points")}
     report["has_plan"] = bool(data["plan"])
-    for name, body in (("review.html", html), ("report.json", json.dumps(report, indent=2, allow_nan=False))):
-        out = case / name
-        if out.is_symlink() or (out.exists() and out.stat().st_nlink != 1):
-            raise ValueError(f"Expected a regular output file at {out}")
-        out.write_text(body, encoding="utf-8")
+    if fingerprint(inputs(case)) != data["review_id"] or inventory_id(case) != data["inventory_id"]:
+        raise ValueError("Survey or evidence changed. Run the review again.")
+    replace(case / "report.json", json.dumps(report, indent=2, allow_nan=False))
+    replace(case / "review.html", page)
     print(f"{data['count']:,} points, {data['in_slice']:,} in section. Review {data['review_id'][:10]}")
     q = data["quality"]
     print("Geometry", q["geometry"], "· Controls", q["dimensions"]["state"])
     print("Surface support on", q["sample_points"], "sampled points:",
           ", ".join(f'{s["name"]} {s["percent"]:g}%' for s in q["surfaces"] if s["eligible"])
           or "not established")
-    print("Next:", q["next_action"])
+    print("Next:", data["iteration"]["ask"])
     if not data["plan"]:
         print("Scan only. Ask for a dimensioned plan and a marked orientation.")
     if not data["scale"] or not data["scale"]["check_count"]:
         print("No held-out tape checks. Scale is unverified.")
     print(data["axis_note"])
     print("Open", (case / "review.html").resolve().as_uri())
+    return report
 
 
 def main():

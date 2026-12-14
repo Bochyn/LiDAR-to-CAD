@@ -12,10 +12,39 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import viewer
+import review
 
 
 @unittest.skipUnless(os.environ.get("LIDAR_CHROME_BIN"), "set LIDAR_CHROME_BIN for browser tests")
 class OfflineViewer(unittest.TestCase):
+    def test_interactive_review_before_approval(self):
+        with tempfile.TemporaryDirectory() as root:
+            case = Path(root) / "room"
+            review.demo(case)
+            review.prepare(case, ask="Check the window.")
+            path = case / "review.html"
+            html = path.read_text(encoding="utf-8").replace("</body>", """<script>
+              const stage = document.getElementById('studio').shadowRoot;
+              const find = id => stage.getElementById(id);
+              if (!find('geometry').width || find('mix').value !== '78') throw Error('overlay');
+              if (find('task').textContent !== 'Check the window.') throw Error('action');
+              const first = find('photo').src;
+              find('next').click();
+              if (!first.startsWith('data:image') || find('photo').src === first) throw Error('photo');
+              find('feedback').click();
+              if (document.activeElement.id !== 'notes') throw Error('feedback');
+              document.querySelector('#tape .locate').click();
+              if (!document.getElementById('where').textContent) throw Error('section');
+              document.documentElement.dataset.check = 'passed';
+            </script></body>""")
+            path.write_text(html, encoding="utf-8")
+            cmd = [os.environ["LIDAR_CHROME_BIN"], "--headless", "--no-first-run",
+                   "--disable-extensions", "--disable-background-networking", "--disable-webgl",
+                   "--user-data-dir=" + root, "--virtual-time-budget=700", "--dump-dom", path.as_uri()]
+            output = subprocess.run(cmd, check=True, timeout=30, capture_output=True).stdout
+            self.assertIn(b'data-check="passed"', output[:1500])
+            self.assertFalse((case / "model").exists())
+
     def exercise(self, items, assertion):
         bounds = [-1500, -1200, 0, 1500, 1200, 2400]
         # Two samples project onto the same pixel. The second lies behind the first.

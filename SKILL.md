@@ -1,6 +1,6 @@
 ---
 name: lidar-to-cad
-description: Guide an interior survey from an iPhone LiDAR or other room point cloud to a private 3D HTML walkthrough. Use for checking PLY or XYZ scan quality, aligning a measured sketch, locating fixtures from photos, deciding what to rescan, and exporting reviewed geometry to Rhino, Blender or IFC4.
+description: Create and iteratively update a private 3D room review with an iPhone LiDAR or other point cloud, then deliver the approved walkthrough. Use for checking PLY or XYZ scan quality, aligning a measured sketch, locating fixtures from photos, deciding what to rescan, and exporting reviewed geometry to Rhino, Blender or IFC4.
 ---
 
 # LiDAR to CAD
@@ -15,19 +15,23 @@ For just the fictional example, open `docs/review.html` for scan quality and `do
 
 Read [the first-room runbook](references/first-room.md). Inspect the supplied folder, prior review, brief and CSV before asking questions. Find the room, purpose, items to mark and whether the person is still there. Use their labels, including custom ones. Ask only about the next unknown that changes your work. For a walkthrough, aim for a standalone `room.html`. For fitted work ask about the critical span and required tolerance. Keep a separate list of dimensions to verify on site.
 
-- **Still on site, no scan.** Offer [the local field guide](docs/field-guide.html) and follow [capture](references/capture.md). First verify an export of a corner and a doorway. Then guide one room at a time, including the floor and ceiling, both sides of obstructions where accessible, a wall view and close-ups.
-- **Files available.** Identify clouds, meshes, splats, drawings, manual measurements, photos, video and raw depth. Inspect `python3 scripts/cloud.py "PATH"`. Verify units and positive up direction from export settings or reliable documentation. Bounds alone cannot establish either. Resolve errors using [capture](references/capture.md). Keep a full copy before cropping one room.
-- **Only a cloud.** Start inspecting it. Invite a marked sketch without making it a prerequisite. “A phone photo of a sketch is fine. Could you mark the entrance, both ends of each tape reading, units and measurement height?” If they have left, try the existing evidence first.
+- **Before the walk.** Give the person a short preview in your first reply, while they can still collect evidence. Start with one corner and the doorway. For Modelar choose **Point Cloud → PLY** with RGB, metres and **Z up** where available. Check the sample before the full pass. Explain slow overlapping sweeps from floor to ceiling, low views under sills and furniture, and a return to the entrance. Ask them to save a photo of each whole wall and close-ups of the details they want, even if they only mentioned LiDAR. Offer [the field guide](docs/field-guide.html) and use [the capture checklist](references/capture.md) for the next steps.
+- **Already scanned.** Skip the trial. Identify clouds, meshes, splats, drawings, manual measurements, photos, video and raw depth. Inspect `python3 scripts/cloud.py "PATH"`. Verify units and positive up direction from export settings or reliable documentation. Bounds alone cannot establish either. Use a confirmed Y-up cloud with `--up y`. Keep one working export per capture. Resolve errors using [capture](references/capture.md). Keep a full copy before cropping one room.
+- **Only a cloud.** Start inspecting it now. Suggest context photos and a marked sketch while the person is still there. Ask for the most useful missing view first, such as the whole wall around a specific outlet. For the sketch, ask for the entrance, both ends of each tape reading, units and measurement height. Continue with the available evidence if photos or measurements are missing.
 
-## 2. Give the first useful answer before modeling
+## 2. Show the 3D review first
 
 For a new upright single-room cloud, replace all example values with confirmed ones. Repeat `--want` for each requested category. Add `--tolerance-mm` only for a stated scan-to-tape limit.
 
 ```sh
-python3 scripts/prepare.py "PATH" "CASE" --units m --up z --want Door --want Outlet
+python3 scripts/room_tool.py start "PATH" "CASE" --units m --up z --want Door --want Outlet
 ```
 
-For an existing case, use [the input contract](references/case.md) and `python3 scripts/review.py "CASE"`. Both commands produce `review.html` and `report.json`. Read `quality` and [how to interpret it](references/quality.md). Look at the actual section and the weakest coverage map. Resolve any unit, axis, crop or tilt mistake first. When a tape reading is already supplied, match the exact station as described below and rerun the report before answering about tolerance.
+For an existing case use `python3 scripts/room_tool.py update "CASE"`. Read the JSON result. **Your first deliverable is the working 3D review.** Open or link the actual `CASE/review.html` where the person can reach it. Map a container path to the host folder. Show how to drag, compare the point cloud and proposed model with **Overlay**, and select **Plan & checks** for measurements. If only a cloud is supported, say which geometry is missing. Do not invent walls. Do not wait for photos, a sketch, or approval before showing the scan.
+
+Inspect the 3D view, the section and the weakest coverage map. Read `quality` in `report.json` and [interpret it](references/quality.md). Resolve any unit, axis, crop or tilt mistake first. When a tape reading is supplied, match the exact station and rerun the report before answering about tolerance.
+
+**After every new observation**, follow [the update loop](references/first-room.md#update-one-review). Work on the same case. Link a photo, improve the proposed geometry or inventory where the evidence supports it, then use `update` with `--change` and `--ask` in the person's language. Point to a specific object in the room. Report the new review number, what changed, and one question. Return the same link and ask the person to refresh it. Verify the change is visible. Do not just describe the work or send a flat screenshot.
 
 Reply in at most three short paragraphs for someone still on site. Give them one immediate task, including its location and why. Keep follow-up work for later. Avoid asking for a whole list while they wait in the room.
 
@@ -48,11 +52,11 @@ For a quality-only request, return the report and stop here. Never combine these
 
 ## 4. Let the person correct or approve
 
-Run `python3 scripts/review.py "CASE"` again. Inspect the new report, span differences, gaps and proposed geometry. Give the person the current `review.html` link and short review ID. Point them to **Surface coverage**, a recognizable opening and the most uncertain span. Explain fading the plan and using **Edit pairs**. State any unmet tolerance or assumption before asking for a decision. A scan-only decision covers the displayed evidence.
+Use `python3 scripts/room_tool.py status "CASE"`. If outdated, run `update` again. Inspect the new report, span differences, gaps and proposed geometry. Give the person the current `review.html` link and short review ID. Point them to **Surface coverage**, a recognizable opening and the most uncertain span. Explain fading the plan and using **Edit pairs**. State any unmet tolerance or assumption before asking for a decision. A scan-only decision covers the displayed evidence.
 
 - **Request changes** downloads `changes.json`. Read the notes and corrected pairs. Fix the issue, regenerate the page and show the revision.
 - **Save approval** downloads `approval.json`. Wait for the person's own file or its local path. Never write, simulate or reuse a mismatched decision. Read notes and resolve contradictions first. A matching fingerprint records the reviewed inputs. It cannot authenticate a person or certify dimensions.
-- Without approval, stop before model creation. If only a section exists, agree on the actual proposed geometry separately before modeling.
+- Keep iterating on the 3D preview until the person is ready. Without approval, stop before writing the final scene, walkthrough or CAD exports. If only a section exists, agree on the actual proposed geometry separately before modeling.
 
 ## 5. Deliver and prove it works
 

@@ -1,4 +1,4 @@
 interface:
   display_name: "LiDAR to CAD"
   short_description: "Assess scan quality and guide a 3D room walkthrough"
-  default_prompt: "Use $lidar-to-cad to guide me one step at a time. Check my scan, tell me where evidence is weak and what to measure next. Show the overlay for my approval before building a private 3D room.html with the details and photos I choose."
+  default_prompt: "Use $lidar-to-cad to guide me one step at a time. If I have no scan, guide the walk, photos and export. Use room_tool.py to show review.html in 3D first. Request one useful photo or measurement, then update the same view. Wait for my approval before building the final room.html."

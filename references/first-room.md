@@ -2,11 +2,45 @@
 
 Use the person's language. Keep one working directory per scan outside this repository. Leave the originals untouched.
 
+## Before they start moving
+
+If the person has no scan yet, give the next action and a preview of the walk and photos in the **first reply**. Adapt this example to their app and requested details.
+
+> First scan the doorway and one corner. In Modelar export Point Cloud → PLY in colour, with Z up and metres if available. Send me that file and the export settings so I can check them.
+>
+> When we walk the room, move slowly, overlap each view and lower the phone to see under the sill and desk. Before leaving, take one wide photo of each wall and a close-up of each outlet. Keep a corner or the doorway in the wide shot so I can tell similar outlets apart.
+
+After the sample passes, use [the capture checklist](capture.md#walk-the-room). Prompt for independent measurements while the person can still take them. If a full scan is already available, go straight to inspection. Never request a sample just to repeat a completed step.
+
 ## On receipt
 
 1. Inspect the file contents and raw bounds (`python3 scripts/cloud.py PATH`). Confirm source units and up direction. A file extension does not establish either. A mesh needs a genuine point cloud export or a separately documented surface sampling step. If the person only has a mesh, explain how to obtain a cloud and what accuracy is lost.
 2. Ask which room, details and use matter. One question at a time. If still on site, prioritize anything that would require another visit. Use [the capture guide](capture.md). Offer a marked sketch and measurements. Proceed with available data.
-3. For one room run `python3 scripts/prepare.py PATH CASE --units m --up z --want Door --want Outlet` with the confirmed units, axis and labels. Quote paths and multiword categories. Use a fresh CASE. The command creates a copy of the cloud, `survey.json`, `photos/`, `details.json`, `report.json` and `review.html`. No packages are required. Reuse an existing case with `python3 scripts/review.py CASE`.
+3. For one room run `python3 scripts/room_tool.py start PATH CASE --units m --up z --want Door --want Outlet` with the confirmed units, axis and labels. Quote paths and multiword categories. Use a fresh CASE. The command creates a copy of the cloud, `survey.json`, `photos/`, `details.json`, `report.json` and `review.html`. No packages are required. For an existing case use `update` below.
+
+## Update one review
+
+Run these commands from the skill folder. Replace the example paths, directions and words with actual evidence. Keep one private case for this scan. Each command returns one JSON object. On a nonzero exit, read the error on stderr, fix the cause and retry. Never present an older file as current.
+
+1. `python3 scripts/room_tool.py status "CASE"` reads the last review. Check `view`, `iteration.ask`, `warnings` and `checks`. The ID tracks survey inputs. Photo changes affect the inventory ID. The review number tracks both, plus the agent's notes. Start a new case only for a new scan.
+2. Open the 3D view before asking for more. Drag to rotate and move the slider. Choose **Point cloud** and tap a point for its local XYZ. Use the wall view to investigate gaps. Wall names are local axes. Translate them into recognizable features such as “the wall with the window”. Ask one short question. A response can be a chat message, photo, measurement, or `changes.json`.
+3. Inspect the response. Apply supported changes to `survey.json`, `measurements.csv` or `details.json` yourself. Run `update` once with a short description and the next request. Give the person the same file link and the new review number. The page updates when reopened or refreshed. It has no upload service or file watcher.
+
+```sh
+python3 scripts/room_tool.py update "CASE" --wall north --photo "window-wall.jpg" \
+  --change "Linked the window wall. The desk hides the sill." \
+  --ask "Can you photograph the exposed end of the sill from the side?"
+python3 scripts/room_tool.py update "CASE" --item G01 --photo "outlet.jpg" \
+  --change "G01 is visible, but its position is still unknown." \
+  --ask "How high is the centre of G01 above the floor?"
+python3 scripts/room_tool.py update "CASE" \
+  --change "Moved G01 to the measured height." \
+  --ask "Does the blue marker sit on the same plate as the close-up?"
+```
+
+A wall photo is context. It neither creates a fixture nor changes any dimension. Use a confirmed local wall only. A detail photo requires an existing ID in [the inventory](viewer.md). Record the real item as unverified with no coordinates until you can locate it. Use a clean, correctly oriented JPEG or PNG copy under 5 MB without EXIF or XMP. Convert HEIC locally if needed. Keep originals outside the case. Verify a new opening against a second cut and the photograph. Leave unsupported geometry unresolved.
+
+The review embeds a reproducible sample of up to 360,000 points. **Overlay** cuts the ceiling and near sides away for visibility. **Face wall** limits the cloud to a shallow band at the selected face. Drag or use **Fit room** to return. Review the original scan for evidence that may be clipped or sampled out. **Plan & checks** holds the section, map and decision form. The tool has no approval or export command.
 
 ## Answer before asking for approval
 

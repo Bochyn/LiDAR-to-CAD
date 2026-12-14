@@ -164,7 +164,7 @@ class Sample:
                 self.rows[index] = point
 
 
-def survey(path, config, limit=45000, sample=None):
+def survey(path, config, limit=45000, sample=None, volume=None):
     z0, z1 = finite(config["slice_mm"], 2)
     if z0 >= z1:
         raise ValueError("slice_mm needs increasing lower and upper heights")
@@ -173,7 +173,10 @@ def survey(path, config, limit=45000, sample=None):
         raise ValueError("Each section must have a unique ID")
     rng = random.Random(42)
     preview, n, included = [], 0, 0
-    for p in points(path, config):
+    for row in points(path, config, color=volume is not None):
+        if volume is not None:
+            volume.add(row)
+        p = row[:3]
         n += 1
         if sample is not None:
             sample.add(p)

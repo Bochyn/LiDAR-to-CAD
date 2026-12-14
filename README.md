@@ -1,8 +1,8 @@
 # <img src="docs/logo.png" width="40" height="40" align="top" alt=""> LiDAR to CAD
 
-**Scan one room. Give the files to your agent. Open `room.html` and walk through the details.**
+**See your scan in 3D from the first review. Refine the room with your agent, one photo or measurement at a time.**
 
-[Download the example and field guide (ZIP)](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.4.0.zip) · [Copy the prompt](#copy-this-into-your-agent) · [What to capture](references/capture.md)
+[Download the example and field guide (ZIP)](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.5.0.zip) · [Copy the prompt](#copy-this-into-your-agent) · [What to capture](references/capture.md)
 
 Unzip the folder. Open `docs/review.html` to inspect the scan and `docs/room.html` in a desktop browser. Press **←** and **→** to move between the window, sill, outlets, door and switch. Select **Outlet** to see two plates. Pick **G01**, try **Close-up**, then drag the slider from the model to the original points. Both layers share the same camera. Each of the two views shows the same plate. All demo images are rendered.
 
@@ -17,33 +17,28 @@ This repository contains the MIT-licensed skill, local tools and a **fictional r
 Use a coding agent that can run Python and read local files. Give it a new private folder **outside the repository**. Your agent prepares the files and runs the commands.
 
 ```text
-Clone https://github.com/Bochyn/lidar-to-cad.git at tag v0.4.0 into a
-new folder if needed. Read SKILL.md and follow it. I want a private,
-standalone room.html like the example. Work on copies. Ask before
-sending anything to another service. Never publish my survey.
+Clone https://github.com/Bochyn/lidar-to-cad.git at v0.5.0 into a
+new folder and follow SKILL.md. Help me scan one room in my language.
+Keep my originals and work locally. Ask before sharing any files.
 
-Start with one room. Ask where my files are, what I want marked and
-whether I am still there. If I have no scan, guide me through a trial
-point cloud export. Ask for my dimensioned sketch, tape or laser readings,
-wall photos and close-ups. Use what I already have. For an existing
-cloud, verify units and up direction. Run scripts/prepare.py and read
-report.json. Show me which surfaces have enough points, the largest
-independent difference in mm and which items still need evidence.
-Tell me what you can build now and one useful next step. Inspect my
-photos and other cuts before asking for another scan. Use my stated
-tolerance if I have one. Keep unresolved items visible.
-
-Prepare details.json using references/viewer.md. Show me the plan on
-the scan or a scan-only section. Highlight the proposed walls and
-openings and help me correct them. Wait for my own approval.json.
-Then build the model with the details and photos I requested.
-
-Generate room.html. Verify that I can step through the items, zoom a
-photo and compare the plan, model and point cloud. Explain uncertainties.
-Offer Blender, Rhino or basic IFC4 only if I ask for an export.
+If I have no scan, guide my walk, export and photos before I start.
+Otherwise inspect my files now. Ask what I want to find. Use
+scripts/room_tool.py to show the 3D scan and proposed walls in
+review.html first. Ask for one useful photo, measurement or correction.
+After each reply update that same view and show what changed.
+Keep gaps visible. Wait for my approval before making room.html
+or exporting the final model.
 ```
 
 Already cloned? Point your agent at [SKILL.md](SKILL.md). Keep this folder together for tools that discover skills by directory. Start with the available evidence. Your agent can write the additional code for an unusual room.
+
+## Work on the same room together
+
+Open **`review.html` first**. Drag to orbit. Switch between **Point cloud**, **Overlay** and **Model** or move the slider. The camera stays in place. If there is too little evidence for walls, the page starts with points alone.
+
+Your agent might ask for the wall with the window. Send a wide photo. Reopen the same file when your agent updates it. The review number, new image and next question appear beside the scan. Use the photo caption to face that wall. A photo can identify a switch. Two offsets can put it on the wall. Once it has a position, select its marker and compare it with the original points.
+
+Use **Plan & checks** for the measured sketch and differences. **Request a change** lets you write a correction. Send the downloaded file to your agent, or just describe the issue in chat. You decide when to approve the proposed geometry.
 
 ## How good is my scan?
 
@@ -59,11 +54,12 @@ The [quality guide](references/quality.md) explains the calculation and how to a
 
 ## What to bring back
 
-Open `docs/field-guide.html` from the [unzipped kit](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.4.0.zip) in a browser. Check a sample export, record your readings and save a personal prompt and CSV before closing the page. The form keeps your input in memory only.
+Open `docs/field-guide.html` from the [unzipped kit](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.5.0.zip) in a browser. Check a sample export, record your readings and save a personal prompt and CSV before closing the page. The form keeps your input in memory only.
 
-1. **Point cloud.** On a LiDAR-equipped iPhone try [Modelar](https://apps.apple.com/app/id1572844190) for a free point cloud export, or use [LiDAR Scanner](https://github.com/Dominik-Hagmann/lidar-scanner-ios) for an open-source capture route that requires a Mac and Xcode. Already using [Polycam](https://learn.poly.cam/hc/en-us/articles/27756102599572-What-File-Types-Can-Polycam-Export)? Check your plan for point cloud export. Try a corner and a doorway first. Select **Point Cloud → PLY** with RGB if possible, or plain XYZ. Confirm units and the up axis. The first two options are based on their published export capabilities. Check your actual file before committing to a full scan.
-2. **Sketch and measurements.** Mark the entrance, door swing and both ends of each reading. Measure width and depth at two different locations each. Save one pair for independent checks. Add the room height and measurement height.
-3. **Pictures.** Shoot each wall and the details you want. Measure a fitting's centre from a named corner and the floor. A point cloud may show a flat wall where a socket sits. Without photos the viewer can still show a target with its evidence limitations.
+1. **One cloud.** On a LiDAR iPhone try [Modelar](https://apps.apple.com/app/id1572844190). Choose **Point Cloud → PLY** with colour, **Z up** and metres if available. Save the settings. Already have a Y-up scan? Give your agent that file and its axis. A single capture is enough to start. [Other apps and exports](references/capture.md#start-on-the-phone).
+2. **A slow walk.** For a new scan, check a corner and the doorway first. Sweep from floor to ceiling with overlapping views. Lower the phone to look under sills and desks. Return to the entrance and check for gaps.
+3. **Pictures.** Take one photo of each whole wall and one close-up of each detail. A wide shot can distinguish two identical outlets. Measure each centre from a named corner and the finished floor.
+4. **Sketch and measurements.** Mark the entrance, door swing and both ends of each reading. Measure width and depth at two different locations each. Save one pair for independent checks. Add the room height and measurement height.
 
 For one room the builder uses opposing surfaces and openings specified by the agent. For steps or returns in plan the agent can trace the walls and slab as separate boxes for your review. The agent identifies fixtures, links photographs and handles other layouts. See [viewer inputs](references/viewer.md) and [modeling limits](#scope).
 
@@ -72,7 +68,7 @@ For one room the builder uses opposing surfaces and openings specified by the ag
 Generate the standalone example from the included inputs. The result is the same page as [docs/room.html](docs/room.html).
 
 ```sh
-git clone --branch v0.4.0 --depth 1 https://github.com/Bochyn/lidar-to-cad.git
+git clone --branch v0.5.0 --depth 1 https://github.com/Bochyn/lidar-to-cad.git
 cd lidar-to-cad
 python3 scripts/viewer.py --demo
 ```
@@ -127,8 +123,10 @@ For **26 solids** including the fixture and trim boxes, use `detailed.json` in p
 For a new single-room scan in metres with Z up, the agent can start with one command. Replace the filename, units, axis and requested categories with the actual inputs.
 
 ```sh
-python3 scripts/prepare.py ../Bedroom.PLY ../my-room --units m --up z --want Door --want Outlet --want Radiator
+python3 scripts/room_tool.py start ../Bedroom.PLY ../my-room --units m --up z --want Door --want Outlet --want Radiator
 ```
+
+After a photo or correction, use [the agent commands](references/first-room.md#update-one-review). They return JSON with the current path, revision, warnings and one next step. Any coding agent with Python and local file access can run them. The file is offline. Refresh it after each update.
 
 Open the resulting review locally. The script proposes an orientation, a cut height and, where opposing patches support it, a rectangular shell. The agent checks the faces, adds openings, photos and measurements and updates the review. Check the entrance and the proposed spans. Use **Request changes** for a mismatch. Only you should choose **Save approval**.
 
@@ -166,7 +164,7 @@ python3 scripts/review.py ../my-room
 
 **Your decision.** A drawing can line up beautifully while a wall measurement is wrong. Approval records your interpretation of the supplied evidence. Verify critical clearances and fabrication dimensions on site. The example's 35 mm threshold only applies to its drawing landmarks.
 
-**Privacy.** This repository contains synthetic inputs only. Both HTML pages embed local survey data. The final viewer contains the selected photos. Keep it, decisions and derived models private. Check how your agent handles files before giving it access. The helpers themselves work offline once their dependencies are installed.
+**Privacy.** This repository contains synthetic inputs only. Both HTML pages embed local survey data. The review embeds sampled 3D points, wall views and linked photos. The final viewer contains the selected detail photos. Keep it, decisions and derived models private. Check how your agent handles files before giving it access. The helpers themselves work offline once their dependencies are installed.
 
 Run the portable tests with `python3 -m unittest discover -s tests`.
 

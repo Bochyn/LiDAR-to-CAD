@@ -160,6 +160,19 @@ class Workflow(unittest.TestCase):
             with self.assertRaises(ValueError):
                 list(cloud.ply(io.BytesIO(data[:-1])))
 
+    def test_modelar_binary_y_and_z_exports_match_including_color(self):
+        header = (b"ply\nformat binary_little_endian 1.0\nelement vertex 2\n"
+                  b"property float x\nproperty float y\nproperty float z\n"
+                  b"property uchar red\nproperty uchar green\nproperty uchar blue\n"
+                  b"property int block\nend_header\n")
+        with tempfile.TemporaryDirectory() as root:
+            for up, xyz in [("y", (1.25, 2.5, -0.75)), ("z", (1.25, 0.75, 2.5))]:
+                path = Path(root) / (up + ".ply")
+                path.write_bytes(header + struct.pack("<3f3Bi", *xyz, 12, 23, 34, 5)
+                                 + struct.pack("<3f3Bi", -1, 0, 0, 45, 56, 67, 11))
+                rows = list(cloud.points(path, {"units": "m", "up": up}, color=True))
+                self.assertEqual(rows, [(1250, 750, 2500, 12, 23, 34), (-1000, 0, 0, 45, 56, 67)])
+
     def test_unsupported_patch_is_not_a_zero_width(self):
         section = cloud.Section(self.data["config"]["sections"][0])
         with self.assertRaisesRegex(ValueError, "no supported"):

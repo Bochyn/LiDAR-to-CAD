@@ -89,6 +89,30 @@ footer{margin-top:22px;border-top:1px solid var(--line);padding-top:13px;font-si
 }
 @media(max-width:410px){.group{gap:10px}.tools{font-size:12px}#fit{font-size:12px}.arrow{width:30px}#count{display:none}.zoom button{min-width:28px}#badges{gap:0 15px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+body.review{width:100%;max-width:none;padding:0;overflow:hidden}
+.review header,.review footer,.review #outstanding{display:none}
+.review nav{border-top:0}
+.review #stage{height:clamp(360px,43vw,640px)}
+.review #evidence{padding-top:15px}
+#work{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
+#revision{color:var(--blue);font:500 13px ui-monospace,Menlo,monospace}
+#task{font-size:clamp(19px,1.65vw,24px);font-weight:550;line-height:1.24;letter-spacing:-.03em;color:var(--ink);margin:10px 0}
+#delta,#gaps{font-size:14px;line-height:1.42}
+#warn{color:#963d14;font-size:14px}
+#work button{min-height:32px;font-size:14px;text-align:left}
+#work .bar{flex-wrap:wrap;gap:8px}
+#wallView img{width:100%;height:auto;max-height:300px;object-fit:contain;display:block}
+#wallView{margin-top:8px}
+#wallView .bar{justify-content:center;gap:12px}
+#wallView button{min-width:32px;text-align:center}
+.review #wallView .bar{flex-wrap:nowrap}
+.review #meta{margin-top:4px}
+.review #image{aspect-ratio:1.65}
+.review #modes{gap:clamp(10px,1.5vw,20px)}
+.review #stage canvas{background:none}
+@media(max-width:790px){.review #stage{height:clamp(260px,86vw,410px)}.review #evidence{padding-top:12px}}
+@media(max-width:465px){.review #modes{gap:9px}.review #fit{font-size:12px}.review .tools{font-size:12px}.review .zoom button{min-width:24px}}
+@media(max-width:355px){.review .tools{height:auto;flex-wrap:wrap;gap:0}.review .zoom{margin-left:auto}}
 </style></head>
 <body>
 <noscript>Open this file in a browser with JavaScript enabled. The model and photos are embedded.</noscript>
@@ -102,7 +126,7 @@ footer{margin-top:22px;border-top:1px solid var(--line);padding-top:13px;font-si
 <main>
 <section aria-label="Explore the room">
 <div class="tools"><div class="group" id="modes">
-<button id="plan">Plan</button><button id="model">Model</button><button id="scan">Point cloud</button>
+<button id="plan">Plan</button><button id="model">Model</button><button id="overlay" hidden>Overlay</button><button id="scan">Point cloud</button>
 </div><div class="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit room</button><button id="plus" aria-label="Zoom in">+</button></div></div>
 <div id="stage"><canvas id="geometry" aria-label="Room model. Drag to rotate."></canvas><canvas id="points" aria-label="LiDAR points"></canvas><span id="pick" hidden></span></div>
 <div class="mix"><span>Model</span><input id="mix" aria-label="Blend from model to point cloud" type="range" min="0" max="100" value="0"><span>Point cloud</span></div>
@@ -110,6 +134,15 @@ footer{margin-top:22px;border-top:1px solid var(--line);padding-top:13px;font-si
 <p id="reading" class="mono" role="status" hidden></p>
 </section>
 <section id="evidence" aria-label="Evidence">
+<div id="work" hidden>
+<div id="revision"></div><p id="task"></p><p id="delta"></p>
+<p id="warn"></p><p id="gaps"></p>
+<div class="bar"><button id="look"></button><button id="feedback">Request a change ↓</button></div>
+<div id="wallView" hidden>
+<img id="wallImage" alt="">
+<div class="bar"><button id="wallPrev" aria-label="Previous wall photo">←</button><button id="wallCaption"></button><button id="wallNext" aria-label="Next wall photo">→</button></div>
+</div>
+</div>
 <div class="tools"><div class="group"><button id="wide">Full view</button><button id="crop">Close-up</button></div>
 <div id="frames"><button id="back" aria-label="Previous photo">←</button><span id="frame"></span><button id="forward" aria-label="Next photo">→</button></div></div>
 <div id="image"><img id="photo" alt="" hidden><svg id="cross" viewBox="0 0 30 30" hidden><path d="M15 0v9m0 12v9M0 15h9m12 0h9"/></svg><span id="absent" class="muted" hidden>No photo for this detail</span></div>
@@ -122,25 +155,58 @@ footer{margin-top:22px;border-top:1px solid var(--line);padding-top:13px;font-si
 <script type="application/json" id="payload">__ROOM_DATA__</script>
 <script>
 'use strict';
-const data=JSON.parse(document.getElementById('payload').textContent);
-const $=id=>document.getElementById(id), el=tag=>document.createElement(tag);
+const host=document.getElementById('studio');
+const root=host?host.attachShadow({mode:'open'}):document;
+if(host)root.append(document.getElementById('room-template').content);
+const body=host?root.querySelector('.viewer'):document.body;
+const themeTarget=host?body:document.documentElement;
+const $=id=>root.getElementById(id), el=tag=>document.createElement(tag);
+const data=JSON.parse($('payload').textContent);
+const preview=!!data.preview, bare=preview&&!data.boxes.length;
+if(preview){
+  body.classList.add('review');
+  themeTarget.dataset.theme='light';
+  $('work').hidden=false;
+  $('overlay').hidden=bare;
+  $('model').hidden=$('mix').parentNode.hidden=bare;
+  const info=data.iteration;
+  $('revision').textContent='3D REVIEW  /  '+String(info.number).padStart(2,'0')+
+    (bare?'  ·  Scan only':'  ·  Proposed geometry');
+  $('task').textContent=info.ask;
+  $('delta').textContent=info.change;
+  $('delta').hidden=!info.change;
+  const alerts=[];
+  if(bare)alerts.push('No supported shell yet. Showing the scan alone.');
+  if(info.dimensions==='unchecked')alerts.push('Scale unverified. No independent measurement yet.');
+  if(data.check)alerts.push(data.check);
+  if(info.warning&&info.warning!==info.ask)alerts.push(info.warning);
+  $('warn').textContent=alerts.join(' ');$('warn').hidden=!alerts.length;
+  $('gaps').textContent=[info.wall?info.wall+' wall · '+info.support+'% coverage.':'',
+    info.missing.length?'Missing photo or location · '+info.missing.join(', '):''].filter(Boolean).join(' ');
+  $('look').hidden=bare||!['North','South','West','East'].includes(info.wall);
+  $('look').textContent='Face '+info.wall+' wall';
+  $('feedback').onclick=()=>{
+    const notes=document.getElementById('notes');
+    notes.focus();notes.scrollIntoView({block:'center'});
+  };
+}
 const items=data.items, frame=data.frame, limits=data.bounds;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:1});
 let index=0, subset=items, picture=0, closeUp=false, plan=false;
-const light=()=>getComputedStyle(document.documentElement).getPropertyValue('--sun')==='1';
+const light=()=>getComputedStyle(themeTarget).getPropertyValue('--sun')==='1';
 function theme(name){
-  if(name==='dark'||name==='light'){document.documentElement.dataset.theme=name;draw()}
+  if(name==='dark'||name==='light'){themeTarget.dataset.theme=name;draw()}
 }
 window.addEventListener('message',e=>{
   if(e.source===window.parent&&e.data?.type==='homepage:theme')theme(e.data.theme||e.data.value);
 });
 $('theme').onclick=()=>theme(light()?'dark':'light');
 $('title').textContent=data.title;
-document.title=data.title+' · LiDAR to CAD';
+if(!preview)document.title=data.title+' · LiDAR to CAD';
 $('source').textContent=data.synthetic?'Synthetic example':'Private survey';
 $('foot').textContent=data.synthetic?'Fictional room · All reference images are renders.':'Contains private images and a sample of the survey. Keep this file local.';
-$('sample').textContent=fmt(data.count)+' points · '+(data.colored?'RGB':'monochrome');
+$('sample').textContent=fmt(data.count)+(preview?' / '+fmt(data.total):'')+' points · '+(data.colored?'RGB':'monochrome');
 const notices=[];
 if(data.unscaled)notices.push('No independent scale check.');
 if(data.changed)notices.push('Details or photos changed after the geometry review. Check the inventory again.');
@@ -148,7 +214,8 @@ if(data.check)notices.push(data.check);
 if(data.pending?.length)notices.push('Still to locate: '+data.pending.join(', ')+'.');
 $('outstanding').hidden=!notices.length;
 $('outstanding').textContent=notices.join(' ');
-const raw=Uint8Array.from(atob(data.cloud),c=>c.charCodeAt(0));
+const bytes=atob(data.cloud),raw=new Uint8Array(bytes.length);
+for(let i=0;i<bytes.length;i++)raw[i]=bytes.charCodeAt(i);
 const buf=new DataView(raw.buffer), cloud=new Float32Array(data.count*3), colors=new Uint32Array(data.count);
 for(let i=0;i<data.count;i++){
   const n=15*i;
@@ -169,10 +236,35 @@ function orientation(it){
 }
 const empty=items.length===0;
 const overview={at:mid,photos:[],wall:'north'};
-let view=[orientation(items[0]||overview),31,...mid,1];
+let view=[orientation(items[0]||overview),preview?33:31,...mid,1];
 const parts=new Map();
 items.forEach((it,i)=>it.parts.forEach(name=>parts.set(name,i)));
 const boxes=data.boxes.map(([id,layer,...b])=>({id,layer,b,item:parts.get(id)}));
+let wallFocus=null;
+function lookAt(name){
+  if(bare)return;
+  resetPick();focus=false;
+  wallFocus=name.toLowerCase();
+  mode('overlay');
+  const yaw={north:0,south:180,west:90,east:-90}[wallFocus];
+  move([yaw,6,...mid,1.22]);
+}
+if(data.walls?.length){
+  let at=0;
+  $('wallView').hidden=false;
+  function showWall(change){
+    at=(at+change+data.walls.length)%data.walls.length;
+    const [name,src]=data.walls[at];
+    $('wallImage').alt=name+' wall';$('wallImage').src=src;
+    $('wallCaption').textContent=name+' wall · '+(at+1)+' / '+data.walls.length;
+    $('wallCaption').disabled=bare;
+    $('wallCaption').onclick=()=>lookAt(name);
+    if(change)lookAt(name);
+  }
+  $('wallPrev').hidden=$('wallNext').hidden=data.walls.length===1;
+  $('wallPrev').onclick=()=>showWall(-1);$('wallNext').onclick=()=>showWall(1);
+  showWall(0);
+}
 const corners=b=>Array.from({length:8},(_,j)=>b.slice(0,3).map((v,i)=>j&(1<<i)?b[i+3]:v));
 const faces=[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]];
 
@@ -181,17 +273,72 @@ function resetPick(){
   picked=null;
   $('reading').hidden=$('pick').hidden=true;
 }
-// Rasterize both layers in the same orthographic view, including on machines without WebGL.
+// The GPU and CPU paths share the projection and clip planes. Retain the CPU
+// depth buffer for picking and for browsers without a WebGL context.
+function pointRenderer(){
+  const canvas=el('canvas'),gl=canvas.getContext('webgl',{antialias:false,preserveDrawingBuffer:true});
+  if(!gl)return null;
+  const program=gl.createProgram();
+  function shader(type,source){
+    const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);
+    gl.attachShader(program,s);
+  }
+  shader(gl.VERTEX_SHADER,`
+    attribute vec3 position, color;
+    uniform vec3 centre, right, up, depth, lo, hi;
+    uniform vec4 cut;
+    uniform float size, centreCut;
+    varying lowp vec3 tint;
+    void main(){
+      vec3 p=position-centre;
+      bool nearFace=position.x<cut.x||position.x>cut.y||position.y<cut.z||position.y>cut.w;
+      bool hide=any(lessThan(position,lo))||any(greaterThan(position,hi))||(nearFace&&p.z>centreCut);
+      gl_Position=hide?vec4(3.,3.,3.,1.):vec4(dot(right,p),dot(up,p),dot(depth,p),1.);
+      gl_PointSize=size;
+      tint=color;
+    }`);
+  shader(gl.FRAGMENT_SHADER,`
+    precision mediump float;
+    varying lowp vec3 tint;
+    void main(){
+      vec2 p=gl_PointCoord-.5;
+      if(dot(p,p)>.25)discard;
+      gl_FragColor=vec4(tint,1.);
+    }`);
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
+  gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
+  function attribute(name,values,n,type){
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER,values,gl.STATIC_DRAW);
+    const index=gl.getAttribLocation(program,name);
+    gl.enableVertexAttribArray(index);gl.vertexAttribPointer(index,n,type,type===gl.UNSIGNED_BYTE,0,0);
+  }
+  attribute('position',cloud,3,gl.FLOAT);
+  attribute('color',new Uint8Array(colors.buffer),4,gl.UNSIGNED_BYTE);
+  const loc=Object.fromEntries('centre right up depth lo hi cut size centreCut'.split(' ').map(k=>[k,gl.getUniformLocation(program,k)]));
+  canvas.id='pointGPU';canvas.style.pointerEvents='none';$('points').after(canvas);
+  canvas.addEventListener('webglcontextlost',()=>{canvas.remove();gpu=null;draw()});
+  return {canvas,render(W,H,dot,centre,right,up,depth,lo,hi,cut,z){
+    if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
+    gl.viewport(0,0,W,H);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
+    for(const [k,v] of Object.entries({centre,right,up,depth,lo,hi}))gl.uniform3fv(loc[k],v);
+    gl.uniform4fv(loc.cut,cut);gl.uniform1f(loc.centreCut,z-centre[2]);
+    gl.uniform1f(loc.size,dot*2+1);
+    gl.drawArrays(gl.POINTS,0,data.count);
+  }};
+}
+let gpu=preview?pointRenderer():null;
 function draw(){
   const stage=$('stage'), w=stage.clientWidth, h=stage.clientHeight;
   if(!w||!h)return;
-  const ratio=Math.min(2,Math.sqrt(1750000/(w*h)));
+  const ratio=Math.min(preview?1.6:2,Math.sqrt(1750000/(w*h)));
   const W=Math.round(w*ratio), H=Math.round(h*ratio);
   const a=plan?0:view[0]*deg, t=plan?Math.PI/2:view[1]*deg;
   const sa=Math.sin(a),ca=Math.cos(a),st=Math.sin(t),ct=Math.cos(t);
   const [cx,cy,cz]=plan?mid:view.slice(2,5);
   const scale=plan?Math.min(W/(span[0]+420),H/(span[1]+480))*.92:
-    Math.min(W,H*1.16)*.86/radius*view[5];
+    Math.min(W,H*1.16)*(preview ? .89 : .86)/radius*view[5];
   const screen=([x,y,z])=>{
     x-=cx;y-=cy;z-=cz;
     const d=sa*x-ca*y;
@@ -232,7 +379,7 @@ function draw(){
   const X=sa>.12?frame[3]-135:sa<-.12?frame[0]+135:Infinity;
   const Y=ca>.12?frame[1]+135:ca<-.12?frame[4]-135:Infinity;
   const cut=frame[2]+Math.min(160,.07*span[2]), roof=frame[5]-60;
-  const slice=frame[2]+Math.min(1200,.5*span[2]);
+  const slice=bare?data.slice:frame[2]+Math.min(1200,.5*span[2]);
   const near=(x0,y0,x1,y1)=>(X!==Infinity&&(sa>0?x0>X:x1<X))||(Y!==Infinity&&(ca>0?y1<Y:y0>Y));
   for(const {b,layer,item} of boxes){
     const [x0,y0,z0,x1,y1,z1]=b;
@@ -274,10 +421,30 @@ function draw(){
     radius2=(7*ratio)**2;
     cursor[0]=Math.floor(cursor[0]*W);cursor[1]=Math.floor(cursor[1]*H);
   }
-  const dot=Math.max(1,Math.min(5,Math.round(scale*12)));
-  for(let i=0;i<colors.length;i++){
+  const dot=Math.max(1,Math.min(5,Math.round(scale*(preview?14:12))));
+  const lo=[-1e10,-1e10,-1e10],hi=[1e10,1e10,1e10];
+  if(preview&&!bare){
+    lo[0]=frame[0]-450;lo[1]=frame[1]-450;lo[2]=frame[2]-90;
+    hi[0]=frame[3]+450;hi[1]=frame[4]+450;hi[2]=roof;
+  }
+  if(plan){lo[2]=slice-140;hi[2]=slice+140}
+  else if(wallFocus){
+    if(wallFocus==='north')lo[1]=frame[4]-480;
+    if(wallFocus==='south')hi[1]=frame[1]+480;
+    if(wallFocus==='west')hi[0]=frame[0]+480;
+    if(wallFocus==='east')lo[0]=frame[3]-480;
+  }
+  if(gpu){
+    const crop=!bare&&!plan;
+    gpu.render(W,H,dot,[cx,cy,cz],[ca*2*scale/W,sa*2*scale/W,0],
+      [-sa*st*2*scale/H,ca*st*2*scale/H,ct*2*scale/H],
+      [-sa*ct/radius,ca*ct/radius,-st/radius],lo,hi,
+      [crop&&sa<-.12?X:-1e10,crop&&sa>.12?X:1e10,crop&&ca>.12?Y:-1e10,crop&&ca<-.12?Y:1e10],cut);
+  }
+  if(!gpu||cursor)for(let i=0;i<colors.length;i++){
     const x=cloud[i*3],y=cloud[i*3+1],z=cloud[i*3+2];
-    if(plan?Math.abs(z-slice)>140:z>roof||(z>cut&&near(x,y,x,y)))continue;
+    if(plan?Math.abs(z-slice)>140:!bare&&(z>roof||(z>cut&&near(x,y,x,y))))continue;
+    if(x<lo[0]||x>hi[0]||y<lo[1]||y>hi[1]||z<lo[2]||z>hi[2])continue;
     const p=screen([x,y,z]), u=Math.round(p[0]),v=Math.round(p[1]);
     if(u<dot||v<dot||u>=W-dot||v>=H-dot)continue;
     for(let j=-dot;j<=dot;j++)for(let k=-dot;k<=dot;k++){
@@ -291,7 +458,7 @@ function draw(){
       }
     }
   }
-  dots.putImageData(pixels,0,0);
+  if(!gpu)dots.putImageData(pixels,0,0);
   if(cursor){
     pointer=null;
     picked=hit<0?null:Array.from(cloud.subarray(3*hit,3*hit+3));
@@ -333,19 +500,21 @@ function move(goal){
 let blendMotion=0;
 function blend(value){
   if(value!==100||plan)resetPick();
-  $('hint').textContent=plan?'Select a marker · Horizontal section':value===100?'Drag to orbit · Tap for XYZ':'Drag to orbit · Select a marker';
+  $('hint').textContent=plan?'Horizontal section':value===100?'Drag to orbit · Tap for XYZ':empty?'Drag to orbit · Scroll to zoom':'Drag to orbit · Select a marker';
   $('mix').value=value;
-  $('geometry').style.opacity=1-value/100;
+  $('geometry').style.opacity=preview?Math.min(1,(100-value)/27):1-value/100;
   $('points').style.opacity=value/100;
+  if(gpu)gpu.canvas.style.opacity=value/100;
   $('model').setAttribute('aria-pressed',!plan&&value===0);
   $('scan').setAttribute('aria-pressed',!plan&&value===100);
+  $('overlay').setAttribute('aria-pressed',!plan&&value>0&&value<100);
   $('plan').setAttribute('aria-pressed',plan);
 }
 function mode(which){
   cancelAnimationFrame(blendMotion);
   plan=which==='plan';
   draw();
-  const start=performance.now(),from=Number($('mix').value),to=which==='scan'?100:0;
+  const start=performance.now(),from=Number($('mix').value),to=bare||which==='scan'?100:which==='overlay'?78:0;
   function tick(now){
     const t=reduce.matches?1:Math.min(1,(now-start)/420);
     blend(Math.round(from+(to-from)*t));
@@ -353,10 +522,12 @@ function mode(which){
   }
   blendMotion=requestAnimationFrame(tick);
 }
-for(const type of ['plan','model','scan'])$(type).onclick=()=>mode(type);
+for(const type of ['plan','model','overlay','scan'])$(type).onclick=()=>{if(type==='plan')wallFocus=null;mode(type)};
+$('look').onclick=()=>lookAt(data.iteration.wall);
 $('mix').oninput=e=>{cancelAnimationFrame(blendMotion);blend(+e.target.value)};
 let focus=false;
 function aim(){
+  wallFocus=null;
   const it=items[index]||overview;
   if(!it.at){move([29,31,...mid,1]);return}
   const own=boxes.filter(o=>o.item===index);
@@ -382,6 +553,7 @@ $('geometry').onpointerdown=e=>{
 };
 $('geometry').onpointermove=e=>{
   if(!drag)return;
+  wallFocus=null;
   view[0]=drag[2]-(e.clientX-drag[0])*.48;
   view[1]=Math.max(4,Math.min(86,drag[3]+(e.clientY-drag[1])*.35));
   draw();
@@ -502,7 +674,8 @@ function step(d){if(!empty)select(subset[(subset.indexOf(items[index])+d+subset.
 $('prev').onclick=()=>step(-1);
 $('next').onclick=()=>step(1);
 window.addEventListener('keydown',e=>{
-  if(e.target.matches('input,select')||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.composedPath()[0].matches?.('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(host&&host.getBoundingClientRect().bottom<0)return;
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
     e.preventDefault();step(e.key==='ArrowRight'?1:-1);
   }else if(e.key==='Escape')focusDetail(false);
@@ -513,15 +686,15 @@ $('image').addEventListener('touchend',e=>{
   const delta=e.changedTouches[0].clientX-swipe;
   if(Math.abs(delta)>50){e.preventDefault();step(delta>0?-1:1)}
 },{passive:false});
-new ResizeObserver(()=>{draw();positionPhoto()}).observe(document.body);
+new ResizeObserver(()=>{draw();positionPhoto()}).observe(body);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
-blend(0);
+blend(preview?(bare?100:78):0);
 if(empty){
-  document.querySelector('nav').hidden=$('inventory').hidden=$('frames').hidden=$('image').hidden=true;
+  root.querySelector('nav').hidden=$('inventory').hidden=$('frames').hidden=$('image').hidden=true;
   $('evidence').querySelector('.tools').hidden=true;
-  $('meta').textContent='Room overview';
-  $('note').textContent='No details located yet. Mark the wall and measure each centre from a named corner and the floor. Ask your agent to link the photos.';
-  for(const [i,name] of ['X span','Y span','Z span'].entries()){
+  $('meta').textContent=preview?(bare?'Scan limits':'Proposed clear spans'):'Room overview';
+  $('note').textContent=preview?(bare?'These are scan extents, not room dimensions.':'No details recorded yet. Send your agent the requested evidence, then reopen this file.'):'No details located yet. Mark the wall and measure each centre from a named corner and the floor. Ask your agent to link the photos.';
+  for(const [i,name] of (preview&&!bare?['Width','Depth','Height']:['X span','Y span','Z span']).entries()){
     const row=el('div'),label=el('dt'),measure=el('dd');
     label.textContent=name;measure.textContent=fmt(span[i])+' mm';row.append(label,measure);$('dims').append(row);
   }

@@ -48,11 +48,12 @@ figure{margin:16px 0}img{display:block;width:100%;height:auto}figcaption{margin-
 </select></label></div>
 <p class="checkline" id="appNote" role="status"></p><p id="critical" hidden>For fitted work, check the clearances, both diagonals, trim and level changes on site. Use the model for planning. Verify all cutting dimensions independently.</p>
 <ol><li>Sketch the room and mark the entrance, door swing and windows. Use a photo of the sketch if you have no drawing.</li>
-<li>Make a short trial scan. Export a <b>point cloud</b> and check the file below before scanning the whole room.</li>
-<li>Walk the perimeter slowly. Sweep from floor to ceiling. Cover the corners, the sides of each opening and the wall under the window. Return to the entrance and inspect the preview for gaps.</li></ol>
+<li id="trial">Scan a corner and the doorway. Export a <b>point cloud</b> and check the file below before scanning the whole room.</li>
+<li id="walk">Walk slowly with part of the last view still in frame. Sweep from floor to ceiling. Turn gently at corners. Lower the phone to see under sills and desks. Return to the entrance and check for gaps.</li>
+<li>Save a photo of each wall from corner to corner, then a close-up of each detail. Include a doorway or corner in the wide shot so you can tell similar outlets apart.</li></ol>
 <details><summary>Which app should I use?</summary>
 <p><a target="_blank" rel="noopener noreferrer" href="https://github.com/Dominik-Hagmann/lidar-scanner-ios">LiDAR Scanner</a> is open source. Build it on a Mac with Xcode and use Point Cloud mode on a LiDAR iPhone. Try a color PLY export.</p>
-<p><a target="_blank" rel="noopener noreferrer" href="https://apps.apple.com/us/app/modelar-3d-lidar-scanner/id1572844190">Modelar</a> lists free PLY and XYZ point cloud exports. Try a short export first. Compatibility with this workflow still needs a field check.</p>
+<p><a target="_blank" rel="noopener noreferrer" href="https://apps.apple.com/us/app/modelar-3d-lidar-scanner/id1572844190">Modelar</a> offers free PLY and XYZ point cloud exports. Choose <b>Point Cloud → PLY</b> for colour. A mesh can also end in .ply. Keep one point cloud per capture and save the export settings.</p>
 <p><a target="_blank" rel="noopener noreferrer" href="https://learn.poly.cam/hc/en-us/articles/27756102599572-What-File-Types-Can-Polycam-Export">Polycam</a> lists point cloud exports on Business and Enterprise. For extra camera and depth data, turn on <a target="_blank" rel="noopener noreferrer" href="https://learn.poly.cam/hc/en-us/articles/38276871185044-How-to-Extract-Raw-Data-and-What-Is-Included">Developer Mode</a> before scanning. Keep the original file on that device.</p></details>
 </section>
 <section id="export"><span class="num">02 / 05</span><h2>Check a sample of your file</h2>
@@ -90,7 +91,7 @@ figure{margin:16px 0}img{display:block;width:100%;height:auto}figcaption{margin-
 <p id="saveMsg" role="status"></p><label for="notes"><b>Your handoff</b></label><textarea id="notes" rows="9" readonly></textarea>
 <p class="small">The brief excludes your scan and photos. The CSV stores distances in millimetres. Keep all files together in a private folder. Check your agent’s file handling and who will see your data before sharing any files.</p>
 </section></main>
-<footer>Mateusz Bochyński · <a target="_blank" rel="noopener noreferrer" href="https://github.com/Bochyn/lidar-to-cad/tree/v0.4.0">LiDAR to CAD</a> · One-room field guide</footer>
+<footer>Mateusz Bochyński · <a target="_blank" rel="noopener noreferrer" href="https://github.com/Bochyn/lidar-to-cad/tree/v0.5.0">LiDAR to CAD</a> · One-room field guide</footer>
 <script>window.addEventListener('message',e=>{
  if(e.source!==window.parent || e.data?.type!=='homepage:theme')return;
  const value=e.data.theme||e.data.value;
@@ -106,9 +107,9 @@ async function copyField(input,status){
 'use strict';
 const $=id=>document.getElementById(id);
 const tips={
- new:'Try Modelar and export a point cloud as PLY or XYZ. Start with one corner and the door. Check that the exported file is readable before you scan the room.',
+ new:'In Modelar choose Point Cloud → PLY with colour, Z up and metres if available. Save the settings. If you already scanned, choose “An existing scan” above.',
  poly:'Use Space Mode with LiDAR. Check that your plan includes a point cloud export before you start. If you have only glTF, keep the full file set and ask for mesh conversion or use a point cloud scanner.',
- existing:'Keep your original. Record the app, capture mode, units and up direction. Use a copy. If you are off site, mark missing measurements for a return visit.',
+ existing:'Skip the trial. Check your existing cloud below. Record the app, units and actual up direction. Y up works too. Keep the original and let your agent inspect one copy before scanning again.',
  other:'Check your device specifications for a LiDAR scanner. If your device lacks one, start with a dimensioned sketch and photos. Treat a camera-only model as a separate source that needs independent checks.'
 };
 const fields=[
@@ -161,6 +162,7 @@ function header(ext,s,full){
   }))return [false,'Expected plain X Y Z values separated by spaces. Look for an extra row count or header.'];
   return [true,'XYZ sample looks readable. Checked '+data.length+' lines.'];
  }
+ if(['csv','las','laz'].includes(ext))return [false,'Keep this export. If you have the original capture, choose Point Cloud → PLY with colour or plain XYZ. A scan CSV is separate from the measurements CSV below.'];
  if(ext!=='ply')return [false,'Keep the original. This reader needs PLY or XYZ points. For a mesh such as GLB, ask the agent to convert a copy and label it as mesh-derived. Renaming a file will not convert it.'];
  const end=/^end_header[ \t]*\r?\n/m.exec(s);
  if(!end||!/^ply\r?\n/.test(s))return [false,'PLY header incomplete or unsupported. Try a standard point cloud export.'];
@@ -207,6 +209,7 @@ function read(){
 function update(){
  const {values:v,invalid,rows}=read(), missing=[], notes=[];
  $('appNote').textContent=tips[$('app').value];
+ $('trial').hidden=$('walk').hidden=['existing','other'].includes($('app').value);
  $('critical').hidden=$('goal').value!=='Fitted furniture';
  $('sill').hidden=!$('window').checked;$('detail').hidden=!$('fixtures').checked;
  if(!fileOK)missing.push('Confirm a PLY or XYZ point cloud export. Keep the original file.');
@@ -231,9 +234,11 @@ function update(){
  intro.textContent=missing.length?'Check these items while you are there':'Field notes recorded. Geometry still needs review.';
  $('next').replaceChildren(intro,ul);
  const brief=[
-  'Clone https://github.com/Bochyn/lidar-to-cad.git at tag v0.4.0 in a new folder. Read SKILL.md and follow it. My goal is a private interactive room.html. Never publish my survey.',
+  'Clone https://github.com/Bochyn/lidar-to-cad.git at tag v0.5.0 in a new folder. Read SKILL.md and follow it. My goal is a private interactive room.html. Never publish my survey.',
   'Goal: '+$('goal').value+'. Deliverables: '+$('output').value+'.',
   'Input: '+(fileType?fileType+' (sample checked only)':'file not checked')+'. Cloud units: '+($('raw').value||'unknown')+'. Up: '+($('up').value||'unknown')+'.',
+  $('app').value==='existing'?'I already captured the room. Skip the trial and inspect my files first.':'If I have no scan yet, guide me through a sample export, slow overlapping passes and low views under sills and furniture.',
+  'Suggest a wide shot of each wall and close-ups of the details I want while I am still there. Start with the files I have.',
   'My sketch labels are relative to facing into the room from the entrance. Corner A is the near-left corner. Confirm the sketched stations, actual heights and door swing with me.',
   'Field checklist: '+($('sketch').checked?'marked sketch':'sketch pending')+', '+($('door').checked?'door photo':'door photo pending')+'.'+($('window').checked?' Include window and sill, using a side detail.':'')+($('fixtures').checked?' Locate faceplates on the correct wall using wall context, close-ups and measured offsets.':''),
   v.J1===0?'Door jamb coincides with corner A. Zero offset recorded separately from CSV.':'',
@@ -241,7 +246,7 @@ function update(){
   rows.join('\n'),
   ...tasks,
   'Work only on copies in a private folder. Ask before transferring anything to a new service. Confirm cloud units, up direction and coverage. Ask one high-value question at a time, starting with what I can still fix on site.',
-  'Read quality in report.json. Show the weakest face, the worst independent tape difference in mm and unresolved details separately. Tell me what you can model and one next step. Check other sections and photos before requesting a rescan. Only use a tolerance I give you.',
+  'Use scripts/room_tool.py to show review.html in 3D first. After each reply update that same file, say what changed and ask one question. Read quality in report.json. Show the weakest face, the worst independent tape difference in mm and unresolved details separately. Tell me what you can model and one next step. Check other sections and photos before requesting a rescan. Only use a tolerance I give you.',
   'Show the drawing aligned to the point cloud, or a scan-only section. Compare W1 and D1 separately from W2 and D2. Preserve the original scale unless checks support a change and I agree. Report signed differences in mm and their locations.',
   'Before modeling, show me the preview of the proposed walls and openings on the scan. Write a local helper if needed. Inspect nearby points and missing coverage at several heights. Distinguish a closed door from a wall. Flag conflicts and ask for a photo or remeasurement.',
   'Prepare details.json using references/viewer.md. Keep unresolved counts. Show the evidence gaps before I decide.',

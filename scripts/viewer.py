@@ -182,6 +182,13 @@ def inventory(case, doc, bounds, frame=None, openings=()):
     return items, photos, parts
 
 
+def encode_point(p):
+    rgb = p[3:] or (117, 147, 205)
+    if not all(0 <= v <= 255 and int(v) == v for v in rgb):
+        raise ValueError("Expected byte RGB channels")
+    return struct.pack("<3f3B", *p[:3], *map(int, rgb))
+
+
 def samples(path, config, bounds, limit=120000):
     """Seeded reservoir sampling bounds the embedded scan size. Never snap to walls."""
     rng = random.Random(37)
@@ -195,11 +202,8 @@ def samples(path, config, bounds, limit=120000):
         j = inside-1 if inside <= limit else rng.randrange(inside)
         if j >= limit:
             continue
-        rgb = p[3:] or (117, 147, 205)
-        if not all(0 <= v <= 255 and int(v) == v for v in rgb):
-            raise ValueError("Expected byte RGB channels")
         colored = len(p) == 6
-        packed = struct.pack("<3f3B", *p[:3], *map(int, rgb))
+        packed = encode_point(p)
         if j == len(selected):
             selected.append(packed)
         else:
@@ -210,7 +214,7 @@ def samples(path, config, bounds, limit=120000):
                 cloud=base64.b64encode(b"".join(selected)).decode())
 
 
-def compose(case, document, shell, config, scan, frame=None):
+def compose(case, document, shell, config, scan, frame=None, volume=None):
     """The viewer uses the CAD coordinate system in local Z-up millimetres."""
     model = scene.validate_scene(shell)
     bounds = ([min(b.min[i] for b in model.objects) for i in range(3)] +
@@ -234,7 +238,7 @@ def compose(case, document, shell, config, scan, frame=None):
                 frame[k], frame[k+3] = left, right
     payload = dict(title=text(document["title"]), synthetic=document.get("synthetic") is True,
                    boxes=boxes, bounds=bounds, frame=frame,
-                   items=items, photos=photos, **samples(scan, config, bounds))
+                   items=items, photos=photos, **(volume or samples(scan, config, bounds)))
     requested = config.get("requested", [])
     pending = []
     for group in quality.detail_counts(requested, document):
@@ -251,16 +255,27 @@ def compose(case, document, shell, config, scan, frame=None):
 def render(payload):
     data = json.dumps(payload, allow_nan=False, ensure_ascii=True, separators=(",", ":"))
     template = (HERE / "viewer.html").read_text(encoding="utf-8")
+    if payload.get("preview"):
+        # Share the final viewer, isolating its styles and IDs within one scrollable document.
+        css = template.split("<style>", 1)[1].split("</style>", 1)[0]
+        css = css.replace(":root", ".viewer").replace("body{", ".viewer{")
+        css = css.replace("body.review", ".viewer.review").replace("60vh", "605px")
+        body, script = template.split("<body>", 1)[1].split("<script>", 1)
+        template = ('<template id="room-template"><style>' + css + '</style><div class="viewer">'
+                    + body + '</div></template><script>(()=>{' + script.split("</script>", 1)[0]
+                    + '})();</script>')
     return template.replace("__ROOM_DATA__", data.replace("<", r"\u003c"))
 
 
-def pack(case, data, shell):
+def pack(case, data, shell, volume=None):
     room = data["config"].get("room")
     frame = None
     if room:
         frame = [data["sections"][room[axis]][end] for end in ("low_mm", "high_mm") for axis in "xyz"]
-    doc = scene.read_record(case / "details.json")
-    payload, solids = compose(case, doc, shell, data["config"], review.inputs(case)[1], frame)
+    doc = scene.read_record(case / "details.json") if (case / "details.json").exists() else {}
+    if volume:
+        doc = {"title": "Room preview", "items": [], **doc}
+    payload, solids = compose(case, doc, shell, data["config"], review.inputs(case)[1], frame, volume)
     payload["unscaled"] = not (data.get("scale") or {}).get("check_count")
     if room:
         worst = max((data["sections"][room[k]] for k in "xyz"), key=lambda s:s["mad_mm"])
@@ -270,6 +285,33 @@ def pack(case, data, shell):
     if check["state"] in ("inconclusive", "exceeded"):
         payload["check"] = data["quality"]["next_action"] + " " + payload.get("check", "")
     return payload, solids
+
+
+def preview(case, data, sample):
+    """Render the proposed geometry in memory. Never create an approval or a CAD scene on disk."""
+    rows = sample.rows
+    bounds = [fn(p[k] for p in rows) for fn in (min, max) for k in range(3)]
+    volume = dict(total=sample.count, count=len(rows), colored=len(rows[0]) == 6,
+                  cloud=base64.b64encode(b"".join(map(encode_point, rows))).decode(),
+                  slice=sum(data["config"]["slice_mm"])/2, preview=True)
+    if "room" in data["config"] or "layout" in data["config"]:
+        payload, _ = pack(case, data, build.room_scene(data), volume)
+    else:
+        doc = {"items": []}
+        if (case / "details.json").is_file():
+            doc.update(scene.read_record(case / "details.json"))
+        items, photos, _ = inventory(case, doc, bounds)
+        payload = dict(title="Scan preview", items=items, photos=photos, bounds=bounds,
+                       frame=bounds, boxes=[], unscaled=True, **volume)
+    payload["iteration"] = data["iteration"]
+    payload["walls"] = []
+    doc = scene.read_record(case / "details.json") if (case / "details.json").exists() else {}
+    budget = 60_000_000 - sum(len(uri.split(",")[1]) * 3 // 4 for uri in payload["photos"])
+    for shot in doc.get("wall_photos", []):
+        uri, size = photo(case / "photos", shot["file"], budget)
+        payload["walls"].append([shot["wall"], uri])
+        budget -= size
+    return render(payload)
 
 
 def demo_html():

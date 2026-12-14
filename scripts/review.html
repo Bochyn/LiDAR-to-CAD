@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<title>Alignment review · LiDAR to CAD</title>
+<title>3D review · LiDAR to CAD</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#13161a;--sub:#505865;--line:#c8cbd0;--blue:#173796;--warn:#984020}
@@ -74,12 +74,20 @@ summary{cursor:pointer;color:var(--blue);font-weight:550;padding:4px 0}
 [hidden]{display:none!important}
 #pickHelp{margin:12px 0}
 #saveMsg{font-size:14px;color:var(--blue);margin-top:10px}
-@media(max-width:900px){.layout{grid-template-columns:1fr;gap:20px}#left{position:static}header{height:auto;padding:14px 0}.side{padding:0}#picks{grid-template-columns:1fr}#picks canvas{max-height:35vh;object-fit:fill}#key{gap:10px}.toolbar{gap:6px}main{width:92%}.controls{gap:6px}.inline{gap:9px}#key{font-size:12px}#zoom{gap:2px}h1{margin-top:18px}}
+@media(max-width:900px){.layout{grid-template-columns:1fr;gap:20px}#left{position:static}header{height:auto;padding:14px 0}.side{padding:0}#picks{grid-template-columns:1fr}#picks canvas{max-height:300px;object-fit:fill}#key{gap:10px}.toolbar{gap:6px}main{width:92%}.controls{gap:6px}.inline{gap:9px}#key{font-size:12px}#zoom{gap:2px}h1{margin-top:18px}}
+#studio{display:block;width:100%}
+#nav3d{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px}
+#nav3d a,#return3d{color:var(--blue);text-decoration:underline;text-underline-offset:4px}
+#checks{border-top:1px solid var(--line);padding-top:18px;margin-top:12px}
+@media(max-width:750px){header{flex-wrap:wrap;gap:4px}#nav3d{font-size:13px;gap:12px}#meta{font-size:12px}}
 </style>
 </head>
 <body>
 <main>
 <header><div class="inline"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 9V2h7M17 2h7v7M24 17v7h-7M9 24H2v-7M7 16V9l6-3 6 3v7l-6 4zM7 9l6 4 6-4m-6 4v7"/></svg><b>LiDAR to CAD</b></div><small id="meta"></small></header>
+<div id="studio" role="region" aria-label="Interactive 3D review"></div>
+__ROOM_FRAME__
+<div id="checks"><a href="#top" id="return3d">↑ Back to the 3D review</a></div>
 <h1 id="title">Check the alignment</h1>
 <p id="intro">Check the door swing, room corners and at least one feature away from the alignment line.</p>
 <noscript>Enable JavaScript locally to review the inputs. No connection is needed.</noscript>
@@ -160,6 +168,9 @@ for(const [x,y] of points){
   box[1]=Math.min(box[1],y);box[3]=Math.max(box[3],y);
 }
 $('meta').textContent=(data.synthetic?'Fictional example':'Local review')+'  /  '+data.review_id.slice(0,10);
+const nav=document.createElement('div'),jump=document.createElement('a');
+nav.id='nav3d';jump.href='#checks';jump.textContent='Plan & checks ↓';
+document.querySelector('header').append(nav);nav.append($('meta'),jump);
 $('sliceInfo').textContent=integer(data.count)+' points   ·   Z '+cfg.slice_mm.join(' to ')+' mm   ·   '+integer(data.in_slice)+' in slice   ·   '+cfg.units+' source, '+cfg.up.toUpperCase()+' up';
 $('limit').textContent=limit?'Limit '+limit+' mm':'No project limit';
 function cell(row,value){

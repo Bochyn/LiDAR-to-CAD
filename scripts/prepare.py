@@ -121,7 +121,7 @@ def proposal(rows, config):
     )
 
 
-def start(source, case, units, up, wanted, tolerance_mm=None):
+def start(source, case, units, up, wanted, tolerance_mm=None, *, ask=None, change=None):
     if case.exists():
         raise FileExistsError(f"Use a new folder. To revise {case}, run scripts/review.py on it.")
     suffix = source.suffix.lower()
@@ -142,7 +142,7 @@ def start(source, case, units, up, wanted, tolerance_mm=None):
     print(note)
     if "room" not in config:
         print("Section only. Do not request approval for a model until geometry is ready.")
-    review.prepare(case)
+    return review.prepare(case, ask=ask, change=change)
 
 
 if __name__ == "__main__":

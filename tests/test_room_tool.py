@@ -1,0 +1,122 @@
+"""Exercise the agent's real commands, including a revision before any approval."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import review
+
+
+class RoomTool(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.source = self.root / "fixture"
+        self.case = self.root / "private room"
+        review.demo(self.source)
+        self.page = self.case / "review.html"
+
+    def run_tool(self, *args, error=False):
+        result = subprocess.run([sys.executable, ROOT / "scripts/room_tool.py", *args],
+                                text=True, capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, int(error), result.stderr)
+        return json.loads(result.stderr if error else result.stdout)
+
+    def start(self):
+        return self.run_tool("start", self.source / "scan.ply", self.case, "--up", "z",
+                             "--units", "m", "--want", "Outlet")
+
+    def payload(self):
+        page = self.page.read_text(encoding="utf-8")
+        self.assertLess(page.index('id="studio"'), page.index('id="checks"'))
+        return json.loads(page.split('id="payload">')[1].split("</script>", 1)[0])
+
+    def test_start_then_update_one_file_with_wall_photo_and_new_geometry(self):
+        first = self.start()
+        self.assertEqual(first["view"], "cloud+proposal")
+        self.assertEqual(first["iteration"]["missing"], ["Outlet"])
+        self.assertEqual(first["iteration"]["dimensions"], "unchecked")
+        self.assertTrue(self.payload()["preview"])
+        self.assertTrue(self.payload()["boxes"])
+        self.assertGreater(self.payload()["count"], 100)
+        self.assertEqual(self.payload()["walls"], [])
+        self.assertEqual(first, self.run_tool("status", self.case))
+        shot = self.source / "photos" / "west.jpg"
+        original = shot.read_bytes()
+        args = ("update", self.case, "--photo", shot, "--wall", "west",
+                "--ask", "Confirm the outlet height.", "--change", "Wall linked.")
+        second = self.run_tool(*args)
+        self.assertEqual(first["review"], second["review"])
+        self.assertEqual(first["review_id"], second["review_id"])
+        self.assertNotEqual(first["inventory_id"], second["inventory_id"])
+        self.assertEqual(shot.read_bytes(), original)
+        self.assertEqual(second, self.run_tool(*args))
+        self.assertEqual(len(self.payload()["walls"]), 1)
+        self.assertTrue(self.payload()["walls"][0][1].startswith("data:image/jpeg;base64,"))
+        self.assertEqual(self.payload()["iteration"]["number"], 2)
+        self.assertEqual(self.payload()["items"], [])
+        before = self.payload()["boxes"]
+        survey = self.case / "survey.json"
+        cfg = json.loads(survey.read_text())
+        cfg["room"]["openings"] = [dict(id="D01", wall="south", at_mm=550, width_mm=850,
+                                        bottom_mm=0, top_mm=2040, evidence="Synthetic check")]
+        survey.write_text(json.dumps(cfg))
+        self.assertIn("outdated", self.run_tool("status", self.case, error=True)["error"])
+        third = self.run_tool("update", self.case)
+        self.assertNotEqual(first["review_id"], third["review_id"])
+        self.assertNotEqual(before, self.payload()["boxes"])
+        self.assertNotEqual(third["iteration"]["ask"], second["iteration"]["ask"])
+        self.assertFalse(any((self.case / n).exists() for n in ("room.html", "approval.json", "model")))
+
+    def test_missing_ceiling_keeps_xyz_volume_without_a_fake_model(self):
+        scan = self.root / "partial.xyz"
+        scan.write_text("".join(f"{i} 0 {h}\n{i} 2 {h}\n" for i in range(4) for h in (0, 0.6, 1.2)))
+        self.case.mkdir()
+        (self.case / "scan.xyz").write_bytes(scan.read_bytes())
+        (self.case / "survey.json").write_text('{"units":"m","up":"z","slice_mm":[400,800]}')
+        result = self.run_tool("update", self.case)
+        self.assertEqual(result["view"], "cloud")
+        payload = self.payload()
+        self.assertEqual(payload["boxes"], [])
+        self.assertEqual(payload["count"], 24)
+        self.assertFalse(payload["colored"])
+
+    def test_photo_rejection_and_text_escaping(self):
+        self.start()
+        bad = self.root / "bad.jpg"
+        bad.write_bytes(b"\xff\xd8\xffExif\0\0GPS\xff\xd9")
+        old = self.page.read_bytes()
+        self.assertIn("EXIF", self.run_tool("update", self.case, "--photo", bad,
+                                           "--wall", "east", error=True)["error"])
+        good = self.source / "photos" / "west.jpg"
+        self.assertIn("Unknown ID", self.run_tool("update", self.case, "--photo", good,
+                                                 "--item", "missing", error=True)["error"])
+        self.assertEqual(old, self.page.read_bytes())
+        msg = '</script><img src="https://invalid.example/">'
+        self.run_tool("update", self.case, "--ask", msg)
+        self.assertEqual(self.payload()["iteration"]["ask"], msg)
+        self.assertNotIn(msg, self.page.read_text())
+        self.assertFalse((self.case / "model").exists())
+
+    def test_existing_item_links_photos_without_placing_an_unknown_marker(self):
+        self.start()
+        item = {"id":"G01", "name":"Left of window", "kind":"Outlet", "wall":"north",
+                "status":"unverified", "note":"No measurement yet"}
+        (self.case / "details.json").write_text(json.dumps({"title":"Study", "items":[item]}))
+        photo = self.source / "photos" / "outlet.jpg"
+        partial = self.run_tool("update", self.case, "--item", "G01", "--photo", photo)
+        self.assertEqual(partial["iteration"]["missing"], ["Outlet"])
+        self.assertIsNone(self.payload()["items"][0]["at"])
+        self.assertEqual(self.payload()["items"][0]["photos"], [[0, None]])
+        doc = json.loads((self.case / "details.json").read_text())
+        doc["items"][0].update(status="measured", height_mm=340, offset_mm=1000, size_mm=[85,85,18])
+        (self.case / "details.json").write_text(json.dumps(doc))
+        located = self.run_tool("update", self.case)
+        self.assertEqual(located["iteration"]["missing"], [])
+        self.assertEqual(self.payload()["items"][0]["parts"], ["G01-1"])
+        self.assertEqual(located["review_id"],partial["review_id"])
