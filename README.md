@@ -14,7 +14,7 @@
 
 ### Copy this into your agent
 
-Use an AI agent that can read local files and run Python on your computer. You can start before you scan.
+Use an AI agent that can open files and run Python on your computer. Paste the prompt below, or [download the skill](https://github.com/Bochyn/lidar-to-cad/releases/download/v1.0.0/lidar-to-cad.skill) if your agent accepts `.skill` files.
 
 ```text
 Use https://github.com/Bochyn/lidar-to-cad at tag v1.0.0.

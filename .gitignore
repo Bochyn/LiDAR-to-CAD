@@ -40,3 +40,8 @@
 !/docs/room.html
 !/docs/viewer.png
 !/docs/field-guide.html
+!/.dockerignore
+!/Dockerfile
+!/.github/
+!/.github/workflows/
+!/.github/workflows/package.yml

@@ -1,0 +1,46 @@
+name: Publish container
+on: workflow_dispatch
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VERSION: 1.0.0
+      REVISION: 7263e32a36567cbd6e8182d7994d293477dd7a71
+      SKILL_SHA256: 88949aca28e5f04c4209bd310784d346a2cf7420cb415bb65ad0a7052365e3d3
+    steps:
+      - name: Verify the released skill and load the build instructions
+        run: |
+          curl -fsSL --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/lidar-to-cad.skill" -o lidar-to-cad.skill
+          echo "$SKILL_SHA256  lidar-to-cad.skill" | sha256sum --check
+          unzip -q lidar-to-cad.skill
+          for file in Dockerfile .dockerignore; do
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/$file" -o "lidar-to-cad/$file"
+          done
+
+      - name: Check the offline example without credentials
+        run: |
+          docker build --network none -t lidar-check lidar-to-cad
+          docker run --rm --network none --read-only --cap-drop ALL --tmpfs /tmp:rw,noexec,nosuid,nodev,size=128m \
+            lidar-check scripts/viewer.py --demo --out /tmp/room.html
+          docker buildx create --use --driver docker-container
+
+      - name: Publish for Intel, AMD and ARM
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx build --push --platform linux/amd64,linux/arm64 --network none \
+            --label "org.opencontainers.image.revision=$REVISION" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --annotation "index:org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --annotation "index:org.opencontainers.image.description=Review LiDAR scans in 3D with an AI agent. Includes offline examples and the room survey tools." \
+            --tag "$image:$VERSION" --tag "$image:latest" lidar-to-cad
+          docker buildx imagetools inspect "$image:$VERSION"
