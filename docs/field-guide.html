@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Scan one room · LiDAR to CAD</title>
+<style>:root{color-scheme:light;--bg:#ededed;--ink:#111;--dim:#55585d;--line:#c5c6cb;--light:#dddfe3;--blue:#173796;--paper:#f8f8f8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111215;--ink:#ececeb;--dim:#b3b4ba;--line:#3c3e45;--light:#242831;--blue:#7f9cf0;--paper:#191a1f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111215;--ink:#ececeb;--dim:#b3b4ba;--line:#3c3e45;--light:#242831;--blue:#7f9cf0;--paper:#191a1f}
+*{box-sizing:border-box}body{margin:0 auto;width:min(760px,91vw);padding:24px 0 64px;background:var(--bg);color:var(--ink);font:16px/1.53 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}a,button{color:var(--blue);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}button{background:none;border:none;cursor:pointer;padding:7px 0}
+header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:17px;font-size:14px}header b{font-size:17px;font-weight:600;letter-spacing:-.03em}.dot{color:var(--blue);font-weight:500}
+h1,h2,h3{line-height:1.12;letter-spacing:-.04em;font-weight:550;margin:0}h1{font-size:clamp(34px,6.2vw,56px);margin:29px 0 16px;max-width:21ch}h2{font-size:clamp(24px,4.7vw,32px);margin-bottom:14px}h3{font-size:20px;margin-top:22px}
+p{margin:10px 0 16px}nav{justify-content:flex-start;font-size:14px;gap:9px 20px;margin:18px 0}
+section{padding:24px 0 18px;border-top:1px solid var(--line);scroll-margin-top:10px}
+small,.small,figcaption{font-size:14px;color:var(--dim)}.num{color:var(--blue);font:500 14px ui-monospace,Menlo,monospace;letter-spacing:-.025em;display:block;margin-bottom:9px}
+strong{font-weight:600}.lead{font-size:19px;max-width:58ch;line-height:1.44}ul,ol{padding-left:22px}li{margin:7px 0}
+input,button,select,textarea{font:inherit}select,input:not([type=checkbox]),textarea{background:var(--paper);border:1px solid var(--line);border-radius:6px;color:var(--ink);max-width:100%;padding:10px 11px}input[type=checkbox]{height:19px;width:19px;margin:3px 0;accent-color:var(--blue)}.choice{display:grid;grid-template-columns:20px 1fr;gap:11px;margin:13px 0;cursor:pointer}select{width:100%}textarea{width:100%;font-size:15px;line-height:1.48}
+.actions{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:15px 0}.primary{background:var(--blue);color:var(--bg);border-radius:6px;padding:12px 17px;text-decoration:none;font-weight:550}button:disabled{opacity:.5;cursor:default}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}.cols label{display:grid;gap:5px;align-content:start}.focus{color:var(--blue)}.checkline{border-left:2px solid var(--blue);padding-left:15px;margin:16px 0}.checkline p{margin:5px 0}code{font: .92em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}summary{cursor:pointer;color:var(--blue);padding:8px 0}details{margin:12px 0}
+figure{margin:16px 0}img{display:block;width:100%;height:auto}figcaption{margin-top:7px}footer{border-top:1px solid var(--line);padding-top:17px;font-size:14px;color:var(--dim)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}::selection{background:var(--blue);color:var(--bg)}
+@media(max-width:540px){body{padding-top:15px}header{font-size:13px;gap:5px 12px}.lead{font-size:17px}.cols{grid-template-columns:1fr}section{padding:20px 0 14px}.actions{gap:7px 14px}}
+[hidden]{display:none!important}
+
+.dimrow{display:grid;grid-template-columns: minmax(0,1fr) 116px;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.dimrow small{display:block;font-size:13px}.dimrow input{width:100%;text-align:right}
+#unit{width:auto}#steps{padding-bottom:6px;min-height:44px}
+#plan{display:block;width:100%;max-width:530px;margin:auto}
+#file{width:100%;font-size:15px;cursor:pointer}
+#notes{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+#next ul{margin:4px 0}#next li{margin:4px 0}
+#saveMsg{font-size:14px}#quality{white-space:pre-line}
+#plan text{font:500 15px Geist,system-ui,sans-serif;fill:var(--ink)}#plan .m{fill:var(--blue);font-size:19px;font-weight:600;paint-order:stroke;stroke-width:6;stroke:var(--bg)}
+@media(max-width:410px){.dimrow{grid-template-columns:1fr 98px}.dimrow input{padding:9px 5px}}
+</style></head>
+<body><header><b><span class="dot">⌜</span> LiDAR to CAD</b><span>One room · Field guide</span></header>
+<main><h1>Scan one room</h1>
+<p class="lead">Give your agent the scan, sketch, photos and measurements it needs to build your own interactive room.</p>
+<figure class="model"><canvas id="sample" aria-label="Synthetic room with an open door and window" style="display:block;width:100%;height:clamp(215px,48vw,306px);cursor:grab;touch-action:pan-y"></canvas>
+<label style="display:flex;align-items:center;justify-content:center;gap:12px;font-size:14px;color:var(--dim)">Rotate <input type="range" min="0" max="360" value="28" id="angle" style="height:25px;padding:0;width:150px;accent-color:var(--blue)"></label>
+<figcaption style="text-align:center">Fictional example · 10 editable parts · 4.80 × 3.40 m</figcaption></figure>
+<nav id="steps"><a href="#capture">Scan</a><a href="#export">Check file</a><a href="#tape">Measure</a><a href="#proof">Details</a><a href="#handoff">Save</a></nav>
+<p class="small">For one rectangular room. This page works locally. It never uploads your files. Save your notes before leaving or reloading this page.</p>
+<section id="capture"><span class="num">01 / 05</span><h2>Start at the entrance</h2>
+<div class="cols"><label>What do you have?<select id="app">
+<option value="new">iPhone with LiDAR</option><option value="poly">Polycam on a LiDAR device</option><option value="existing">An existing scan</option><option value="other">No LiDAR or unsure</option>
+</select></label>
+<label>What will you use it for?<select id="goal">
+<option>Planning a renovation</option><option>Furniture layout</option><option>Interior design</option><option>Fitted furniture</option>
+</select></label></div>
+<p class="checkline" id="appNote" role="status"></p><p id="critical" hidden>For fitted work, check the clearances, both diagonals, trim and level changes on site. Use the model for planning. Verify all cutting dimensions independently.</p>
+<ol><li>Sketch the room and mark the entrance, door swing and windows. Use a photo of the sketch if you have no drawing.</li>
+<li>Make a short trial scan. Export a <b>point cloud</b> and check the file below before scanning the whole room.</li>
+<li>Walk the perimeter slowly. Sweep from floor to ceiling. Cover the corners, the sides of each opening and the wall under the window. Return to the entrance and inspect the preview for gaps.</li></ol>
+<details><summary>Which app should I use?</summary>
+<p><a target="_blank" rel="noopener noreferrer" href="https://github.com/Dominik-Hagmann/lidar-scanner-ios">LiDAR Scanner</a> is open source. Build it on a Mac with Xcode and use Point Cloud mode on a LiDAR iPhone. Try a color PLY export.</p>
+<p><a target="_blank" rel="noopener noreferrer" href="https://apps.apple.com/us/app/modelar-3d-lidar-scanner/id1572844190">Modelar</a> lists free PLY and XYZ point cloud exports. Try a short export first. Compatibility with this workflow still needs a field check.</p>
+<p><a target="_blank" rel="noopener noreferrer" href="https://learn.poly.cam/hc/en-us/articles/27756102599572-What-File-Types-Can-Polycam-Export">Polycam</a> lists point cloud exports on Business and Enterprise. For extra camera and depth data, turn on <a target="_blank" rel="noopener noreferrer" href="https://learn.poly.cam/hc/en-us/articles/38276871185044-How-to-Extract-Raw-Data-and-What-Is-Included">Developer Mode</a> before scanning. Keep the original file on that device.</p></details>
+</section>
+<section id="export"><span class="num">02 / 05</span><h2>Check a sample of your file</h2>
+<p>Choose a PLY point cloud or a plain XYZ file. The check reads up to 128 KiB from the beginning of the file on this device.</p>
+<input type="file" id="file" aria-label="Choose a scan to check locally"><p id="quality" aria-live="polite" class="checkline">No file selected. You can take measurements first.</p>
+<div class="cols"><label>Cloud units from the export<select id="raw"><option value="">Unknown</option><option value="m">Metres</option><option value="cm">Centimetres</option><option value="mm">Millimetres</option><option value="ft">Feet</option><option value="in">Inches</option></select></label>
+<label>Up direction from the export<select id="up"><option value="">Unknown</option><option value="z">Z up</option><option value="y">Y up</option><option value="x">X up</option></select></label></div>
+<p class="small">Leave unknowns blank. A readable file header cannot establish scale, coverage, orientation or accuracy. The full file still needs to be checked.</p></section>
+<section id="tape"><span class="num">03 / 05</span><h2>Mark both ends of each reading</h2>
+<p>Stand in the doorway and face into the room. Call the near-left corner A. Mark the lines below on your own sketch, including their exact positions along each wall.</p>
+<svg id="plan" viewBox="0 0 400 286" role="img" aria-label="Plan with a door at bottom left and a window on the far wall. W1 and W2 run across the room. D1 and D2 run front to back.">
+<path d="M75 238H31V39H215M310 39H369V238H151" fill="none" stroke="var(--ink)" stroke-width="7"/>
+<path d="M215 36H310M215 42H310M75 238V162M75 162A76 76 0 0 1 151 238" fill="none" stroke="var(--dim)" stroke-width="1.5"/>
+<g stroke="var(--blue)" fill="none" stroke-width="1.6"><path d="M35 145H365M185 43V234"/><path d="M35 81H365M333 43V234" stroke-dasharray="5 4"/></g>
+<g fill="var(--blue)"><circle cx="35" cy="145" r="3"/><circle cx="365" cy="145" r="3"/><circle cx="35" cy="81" r="3"/><circle cx="365" cy="81" r="3"/><circle cx="185" cy="43" r="3"/><circle cx="185" cy="234" r="3"/><circle cx="333" cy="43" r="3"/><circle cx="333" cy="234" r="3"/></g>
+<g text-anchor="middle"><text x="260" y="23">Far wall</text><text x="110" y="264">Door</text><text x="31" y="264">A</text><text class="m" x="125" y="151">W1</text><text class="m" x="125" y="88">W2</text><text class="m" x="185" y="201">D1</text><text class="m" x="333" y="201">D2</text></g></svg>
+<p class="small">Use finished wall faces clear of trim and furniture. The dashed lines are independent checks. Use different locations from the solid lines. If your room differs, label your own sketch and leave anything ambiguous blank.</p>
+<div class="row"><strong>Tape or laser readings</strong><select id="unit" aria-label="Measurement units"><option value="mm">mm</option><option value="cm" selected>cm</option><option value="m">m</option><option value="in">inches</option></select></div>
+<div id="readings"></div>
+<p class="small">Record only measurements you took yourself. If heights vary, label them on your sketch and leave the common height blank.</p></section>
+<section id="proof"><span class="num">04 / 05</span><h2>Locate the door and details</h2>
+<p>Photograph the entrance straight on. Include both jambs and show whether the door is open. Measure to the same finished faces you marked on the sketch.</p>
+<div id="opening"></div>
+<label class="choice"><input type="checkbox" id="sketch"> <span>My sketch shows both ends of each line and the door swing.</span></label>
+<label class="choice"><input type="checkbox" id="door"> <span>I have a clear photo of the entrance.</span></label>
+<label class="choice"><input type="checkbox" id="window"> <span>I need a window and sill in the model.</span></label>
+<p class="checkline" id="sill" hidden>Mark the window offset, width and head on the sketch. Measure from floor to sill top. Take a side photo with a tape showing sill thickness and projection. These are separate dimensions.</p>
+<label class="choice"><input type="checkbox" id="fixtures"> <span>I need outlets or light switches.</span></label>
+<p class="checkline" id="detail" hidden>Give each faceplate a label. Take one photo of the whole wall and one close-up. Measure the centre from the finished floor and a named corner. Mark both distances and the wall on your sketch.</p></section>
+<section id="handoff"><span class="num">05 / 05</span><h2>Before you pack up</h2>
+<div id="next" aria-live="polite"></div>
+<label>What should your agent deliver?<select id="output"><option>room.html</option><option>room.html and Blender (.blend)</option><option>room.html and Rhino (.3dm)</option></select></label>
+<p>Save your brief and measurements before closing this page. On a computer, give the brief to a coding agent that can run Python locally. Review its file access first.</p>
+<div class="actions"><button id="save" class="primary" type="button">Save brief</button><button type="button" id="csv">Save measurements</button><button type="button" id="copy">Copy brief</button></div>
+<p id="saveMsg" role="status"></p><label for="notes"><b>Your handoff</b></label><textarea id="notes" rows="9" readonly></textarea>
+<p class="small">The brief excludes your scan and photos. The CSV stores distances in millimetres. Keep all files together in a private folder. Check your agent’s file handling and who will see your data before sharing any files.</p>
+</section></main>
+<footer>Mateusz Bochyński · <a target="_blank" rel="noopener noreferrer" href="https://github.com/Bochyn/lidar-to-cad/tree/v0.2.0">LiDAR to CAD</a> · One-room field guide</footer>
+<script>window.addEventListener('message',e=>{
+ if(e.source!==window.parent || e.data?.type!=='homepage:theme')return;
+ const value=e.data.theme||e.data.value;
+ if(['dark','light'].includes(value))document.documentElement.dataset.theme=value;
+});
+async function copyField(input,status){
+ try{await navigator.clipboard.writeText(input.value);status.textContent=document.documentElement.lang==='pl'?'Skopiowano.':'Copied.'}
+ catch{input.focus();input.select();input.setSelectionRange(0,input.value.length);
+ let okay=false;try{okay=document.execCommand('copy')}catch{}
+ status.textContent=document.documentElement.lang==='pl'?(okay?'Skopiowano.':'Tekst zaznaczony. Wybierz Kopiuj.'):(okay?'Copied.':'Text selected. Choose Copy.')}
+}
+
+'use strict';
+const $=id=>document.getElementById(id);
+const tips={
+ new:'Try Modelar and export a point cloud as PLY or XYZ. Start with one corner and the door. Check that the exported file is readable before you scan the room.',
+ poly:'Use Space Mode with LiDAR. Check that your plan includes a point cloud export before you start. If you have only glTF, keep the full file set and ask for mesh conversion or use a point cloud scanner.',
+ existing:'Keep your original. Record the app, capture mode, units and up direction. Use a copy. If you are off site, mark missing measurements for a return visit.',
+ other:'Check your device specifications for a LiDAR scanner. If your device lacks one, start with a dimensioned sketch and photos. Treat a camera-only model as a separate source that needs independent checks.'
+};
+const fields=[
+ ['Z','Tape height','Floor to the height used for W and D readings'],
+ ['W1','Width near entrance','Left finish','Right finish near entrance','fit'],
+ ['D1','Depth on the left','Entry wall','Far wall on left','fit'],
+ ['W2','Width near far wall','Left finish','Right finish near far wall','check'],
+ ['D2','Depth on the right','Entry wall','Far wall on right','check'],
+ ['H1','Room height','Floor','Ceiling at marked spot','note'],
+ ['J1','Door offset','Corner A','Near jamb on entrance wall','note'],
+ ['O1','Clear door width','Left inside jamb','Right inside jamb','note'],
+ ['O2','Clear door height','Finished floor','Underside of head','note']
+];
+const factors={mm:1,cm:10,m:1000,in:25.4};
+let unit=$('unit').value, fileOK=false, fileType='',serial=0;
+const entered={};
+function rounded(n){return Math.round(n*1000)/1000}
+function parse(s){
+ s=s.trim().replace(',','.');
+ if(!s)return null;
+ if(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(s)|| !Number.isFinite(+s))return NaN;
+ return +s;
+}
+for(const [id,title,a,b] of fields){
+ const row=document.createElement('label');
+ row.className='dimrow';
+ row.innerHTML='<span><b>'+(id==='Z'?'':id+' · ')+title+'</b><small>'+a+(b?' → '+b:'')+'</small></span><input id="'+id+'" inputmode="decimal" type="text" maxlength="10" autocomplete="off" placeholder="'+unit+'">';
+ $(['J1','O1','O2'].includes(id)?'opening':'readings').append(row);
+ entered[id]=null;
+ $(id).oninput=()=>{
+    const v=parse($(id).value);
+    entered[id]=v===null?null:v*factors[unit];
+    update();
+ };
+}
+$('unit').onchange=()=>{
+ unit=$('unit').value;
+ for(const [id] of fields){
+  const n=entered[id];$(id).placeholder=unit;
+  if(Number.isFinite(n))$(id).value=String(Math.round(n/factors[unit]*100000)/100000);
+ }
+ update();
+};
+function header(ext,s,full){
+ if(ext==='xyz'){
+  const lines=s.split(/\r?\n/);if(!full)lines.pop();
+  const data=lines.map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')).slice(0,20);
+  if(data.length<3||data.some(l=>{
+    const f=l.split(/\s+/);return f.length<3||!f.slice(0,3).every(n=>/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(n)&&Number.isFinite(+n))
+  }))return [false,'Expected plain X Y Z values separated by spaces. Look for an extra row count or header.'];
+  return [true,'XYZ sample looks readable. Checked '+data.length+' lines.'];
+ }
+ if(ext!=='ply')return [false,'Keep the original. This reader needs PLY or XYZ points. For a mesh such as GLB, ask the agent to convert a copy and label it as mesh-derived. Renaming a file will not convert it.'];
+ const end=/^end_header[ \t]*\r?\n/m.exec(s);
+ if(!end||!/^ply\r?\n/.test(s))return [false,'PLY header incomplete or unsupported. Try a standard point cloud export.'];
+ const h=s.slice(0,end.index),blocks=h.split(/^element[ \t]+/m),v=blocks[1]||'';
+ const m=v.match(/^vertex[ \t]+(\d+)\s/);
+ if(!m||Number(m[1])<3||!/^format (ascii|binary_little_endian|binary_big_endian) 1\.0\r?$/m.test(h))return [false,'Use a vertex-first PLY point cloud with at least three points.'];
+ if(blocks.slice(2).some(b=>/^face\s+[1-9]/.test(b)))return [false,'This PLY contains mesh faces. Choose Point cloud in the scanner or ask the agent about mesh conversion.'];
+ if(/property\s+\S+\s+(f_dc_0|rot_0|scale_0)\b/.test(v))return [false,'This looks like a Gaussian splat. Export measured points instead.'];
+ const p=v.split(/\r?\n/).filter(l=>l.startsWith('property ')).map(l=>l.trim().split(/\s+/));
+ const names=p.map(x=>x[2]);
+ if(p.some(x=>x.length!==3||!['char','uchar','short','ushort','int','uint','float','double','int8','uint8','int16','uint16','int32','uint32','float32','float64'].includes(x[1]))||new Set(names).size!==names.length||!['x','y','z'].every(n=>names.includes(n)))return [false,'Use scalar PLY properties including x, y and z.'];
+ if(full&&!s.slice(end.index+end[0].length).length)return [false,'The file contains only a header. Re-export the scan.'];
+ return [true,'PLY header looks readable. '+Number(m[1]).toLocaleString('en-US')+' vertices declared.'];
+}
+$('file').onchange=async()=>{
+ const token=++serial,f=$('file').files[0];
+ fileOK=false;fileType='';
+ $('quality').textContent=f?'Reading locally…':'No file selected.';update();
+ if(!f)return;
+ try{
+  const ext=f.name.split('.').pop().toLowerCase();
+  const raw=await f.slice(0,131072).arrayBuffer();if(token!==serial)return;
+  const [ok,msg]=header(ext,new TextDecoder().decode(raw),f.size===raw.byteLength);
+  fileOK=ok;fileType=ok?ext.toUpperCase():'';
+  $('quality').textContent=msg;
+ }catch{if(token!==serial)return;$('quality').textContent='Could not read the file here. Keep the original and check it on a computer.'}
+ update();
+};
+function read(){
+ const values={},invalid=[],rows=['id,role,from,to,height_mm,tape_mm,scan_mm'];
+ for(const [id,title] of fields){
+  const n=entered[id];if(n===null)continue;
+  if(!Number.isFinite(n)||n<0||n>100000||(!rounded(n)&&id!=='J1'))invalid.push(title);
+  else values[id]=rounded(n);
+ }
+ for(const [id,title,a,b,role] of fields){
+  if(id==='Z'||values[id]==null)continue;
+  const horizontal=['W1','W2','D1','D2'].includes(id);
+  if(id==='J1'&&values.J1===0)continue;
+  rows.push([id,role,a,b,horizontal?(values.Z??''):'',values[id],''].join(','));
+ }
+ return {values,invalid,rows};
+}
+function update(){
+ const {values:v,invalid,rows}=read(), missing=[], notes=[];
+ $('appNote').textContent=tips[$('app').value];
+ $('critical').hidden=$('goal').value!=='Fitted furniture';
+ $('sill').hidden=!$('window').checked;$('detail').hidden=!$('fixtures').checked;
+ if(!fileOK)missing.push('Confirm a PLY or XYZ point cloud export. Keep the original file.');
+ if(!$('raw').value||!$('up').value)missing.push('Record the original export units and up direction if available.');
+ if(invalid.length)missing.push('Check these entries and the selected unit for '+invalid.join(', ')+'.');
+ if(!$('sketch').checked)missing.push('Label the line endpoints and door swing on a sketch.');
+ const needed=['W1','D1','W2','D2','H1'].filter(k=>!(k in v));
+ if(needed.length)missing.push('If accessible, measure '+needed.join(', ')+'.');
+ if(!v.Z)missing.push('Mark the height of each horizontal reading.');
+ if(['J1','O1','O2'].some(k=>!(k in v))||!$('door').checked)missing.push('Photograph the entrance. Check the door offset, clear width and height.');
+ if(v.H1&&v.O2>v.H1)missing.push('Door height exceeds room height. Recheck both at the same floor level.');
+ if(v.H1&&v.Z>=v.H1)missing.push('The tape height reaches or exceeds the ceiling. Check the units.');
+ if(v.W1&&v.J1!=null&&v.O1&&v.J1+v.O1>v.W1)missing.push('The door extends past W1. Check corner A and the measurement units.');
+ for(const [a,b] of [['W1','W2'],['D1','D2']]){
+  if(v[a]&&v[b])notes.push(a+' and '+b+' differ by '+rounded(Math.abs(v[a]-v[b]))+' mm. Verify both stations. A real wall can be out of square.');
+ }
+ for(const k of ['W1','D1','H1'])if(v[k]&&(v[k]<500||v[k]>15000))missing.push('Check the unit for '+k+' ('+v[k]+' mm).');
+ const tasks=[...missing,...notes];
+ const ul=document.createElement('ul');
+ for(const msg of tasks){const li=document.createElement('li');li.textContent=msg;ul.append(li)}
+ const intro=document.createElement('strong');
+ intro.textContent=missing.length?'Check these items while you are there':'Field notes recorded. Geometry still needs review.';
+ $('next').replaceChildren(intro,ul);
+ const brief=[
+  'Clone https://github.com/Bochyn/lidar-to-cad.git at tag v0.2.0 in a new folder. Read SKILL.md and follow it. My goal is a private interactive room.html. Never publish my survey.',
+  'Goal: '+$('goal').value+'. Deliverables: '+$('output').value+'.',
+  'Input: '+(fileType?fileType+' (sample checked only)':'file not checked')+'. Cloud units: '+($('raw').value||'unknown')+'. Up: '+($('up').value||'unknown')+'.',
+  'My sketch labels are relative to facing into the room from the entrance. Corner A is the near-left corner. Confirm the sketched stations, actual heights and door swing with me.',
+  'Field checklist: '+($('sketch').checked?'marked sketch':'sketch pending')+', '+($('door').checked?'door photo':'door photo pending')+'.'+($('window').checked?' Include window and sill, using a side detail.':'')+($('fixtures').checked?' Locate faceplates on the correct wall using wall context, close-ups and measured offsets.':''),
+  v.J1===0?'Door jamb coincides with corner A. Zero offset recorded separately from CSV.':'',
+  'Recorded dimensions in mm. Empty scan values require named sections or documented independent readings. Treat ambiguous lines as notes until clarified.',
+  rows.join('\n'),
+  ...tasks,
+  'Work only on copies in a private folder. Ask before transferring anything to a new service. Confirm cloud units, up direction and coverage. Ask one high-value question at a time, starting with what I can still fix on site.',
+  'Show the drawing aligned to the point cloud, or a scan-only section. Compare W1 and D1 separately from W2 and D2. Preserve the original scale unless checks support a change and I agree. Report signed differences in mm and their locations.',
+  'Before modeling, show me the preview of the proposed walls and openings on the scan. Write a local helper if needed. Inspect nearby points and missing coverage at several heights. Distinguish a closed door from a wall. Flag conflicts and ask for a photo or remeasurement.',
+  'Wait for my own approval.json and my confirmation of the proposed geometry. Never approve for me. Regenerate the review for changed inputs.',
+  'After approval, follow references/viewer.md to write details.json. Link my photos, dimensions and requested details to the model. Generate room.html and test arrow navigation, close-ups and transitions between model and points. Report unverified dimensions. Reopen the output, check the held-out spans and openings against the scan. Ask before guessing. Verify fabrication dimensions on site.'
+ ].filter(Boolean);
+ $('notes').value=brief.join('\n\n');
+ $('csv').disabled=rows.length<2||!!invalid.length;
+ $('saveMsg').textContent=invalid.length?'Correct invalid numbers before exporting CSV. The brief excludes invalid entries.':'';
+}
+function saveFile(filename,body,type){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([body],{type:type}));a.download=filename;
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+ $('saveMsg').textContent='Check your downloads for '+filename+'. You can also copy the brief below.';
+}
+for(const el of document.querySelectorAll('select:not(#unit),input[type=checkbox]'))el.addEventListener('change',update);
+$('save').onclick=()=>saveFile('room-brief.txt',$('notes').value+'\n','text/plain;charset=utf-8');
+$('csv').onclick=()=>{if(!$('csv').disabled)saveFile('measurements.csv',read().rows.join('\r\n')+'\r\n','text/csv;charset=utf-8')};
+$('copy').onclick=()=>copyField($('notes'),$('saveMsg'));
+update();
+
+(()=>{
+ const data=[["Floor",[-0.02974999999999999,0.28550000000000003,-120.0595],[4799.867,3399.55,-0.059500000000000004]],["south-Door-01-before",[-140.02975,-139.7145,-0.059500000000000004],[599.97025,0.28550000000000003,2600.0595000000003]],["south-Door-01-above",[599.97025,-139.7145,2099.9405],[1499.9702499999999,0.28550000000000003,2600.0595000000003]],["south-end",[1499.9702499999999,-139.7145,-0.059500000000000004],[4939.867,0.28550000000000003,2600.0595000000003]],["north-Window-01-before",[-140.02975,3399.55,-0.059500000000000004],[2399.97025,3539.55,2600.0595000000003]],["north-Window-01-below",[2399.97025,3399.55,-0.059500000000000004],[3999.97025,3539.55,919.9405]],["north-Window-01-above",[2399.97025,3399.55,2199.9405],[3999.97025,3539.55,2600.0595000000003]],["north-end",[3999.97025,3399.55,-0.059500000000000004],[4939.867,3539.55,2600.0595000000003]],["west-end",[-140.02975,0.28550000000000003,-0.059500000000000004],[-0.02974999999999999,3399.55,2600.0595000000003]],["east-end",[4799.867,0.28550000000000003,-0.059500000000000004],[4939.867,3399.55,2600.0595000000003]]];
+ const canvas=document.getElementById('sample'),slider=document.getElementById('angle');
+ const ctx=canvas.getContext('2d');
+ function draw(){
+  const W=canvas.clientWidth,H=canvas.clientHeight;if(!W)return;
+  const r=Math.min(3,devicePixelRatio||1);canvas.width=W*r;canvas.height=H*r;ctx.scale(r,r);
+  const a=slider.value*Math.PI/180,c=Math.cos(a),s=Math.sin(a),e=.66;
+  const sc=Math.min((W-14)/6450,(H-12)/6200);
+  const proj=(x,y,z)=>[W/2+sc*(c*(x-2400)+s*(y-1700)),H/2+sc*(Math.sin(e)*(s*(x-2400)-c*(y-1700))-Math.cos(e)*(z-1240))];
+  const front=c>=0?'south':'north',back=c>=0?'north':'south',left=s>=0?'west':'east',right=s>=0?'east':'west';
+  const order=[back,left,'Floor',right,front];
+  const rank=obj=>order.indexOf(obj[0].split('-')[0]);
+  for(const [id,lo,hi] of data.slice().sort((x,y)=>rank(x)-rank(y)||s*(x[1][0]-y[1][0]))){
+   const points=Array.from({length:8},(_,m)=>proj(...lo.map((v,i)=>m&(1<<i)?hi[i]:v)));
+   const accent=id.endsWith('above')||id.endsWith('below');
+   function face(list,color){
+    ctx.fillStyle=color;ctx.beginPath();for(const n of list)ctx.lineTo(...points[n]);ctx.closePath();
+    ctx.fill();ctx.strokeStyle='#465264';ctx.lineWidth=.85;ctx.stroke()
+   }
+   face(c>0?[0,1,5,4]:[2,3,7,6],accent?'#3f61be':'#d6dbdf');
+   face(s>0?[1,3,7,5]:[0,2,6,4],accent?'#173796':'#a3afbf');
+   face([4,5,7,6],id==='Floor'?'#f8f6f1':accent?'#aabfec':'#fff');
+  }
+ }
+ let drag=null;
+ canvas.onpointerdown=e=>{drag=[e.clientX,+slider.value];canvas.setPointerCapture(e.pointerId)};
+ canvas.onpointermove=e=>{if(!drag)return;slider.value=(drag[1]-(e.clientX-drag[0])*.65+720)%360;draw()};
+ canvas.onpointercancel=canvas.onpointerup=()=>drag=null;
+ slider.oninput=draw;new ResizeObserver(draw).observe(canvas);draw();
+})();
+</script>
+</body></html>

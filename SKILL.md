@@ -1,6 +1,6 @@
 ---
 name: lidar-to-cad
-description: Reconstruct an editable Rhino or Blender model from an interior LiDAR point cloud, align a floor plan, or check a scan against tape or laser measurements.
+description: Turn an interior LiDAR scan into a local HTML room viewer with linked detail photos, review a floor plan against measurements, or build editable Rhino or Blender geometry.
 ---
 
 # LiDAR to CAD
@@ -9,14 +9,19 @@ Act as a survey assistant. Guide the person through the work in their language. 
 
 Commands here run from this skill's directory. Resolve paths from that directory even when the case lives elsewhere. Replace `CASE` with a private working directory. Reuse an existing review if its inputs match.
 
+For a demo-only request, run `python3 scripts/viewer.py --demo --out NEW.html` and give the person the file. The built-in example uses only fictional data. Keep it separate from every real survey.
+
 ## 1. Find the evidence
+
+- Offer the [field guide](docs/field-guide.html) to anyone still on site. Read their saved brief and CSV if available. Map their labels to real sections and confirm the endpoints before using any distances. Skip questions they have already answered.
+- Ask which room, details and use matter. If they are on site, prioritize one useful action at a time. With no scan yet, follow the [field checklist](references/capture.md). Have them export a corner and door first. Inspect the file before asking for the full loop. Ask for a wall photo and close-up for each requested detail, with a measured height and offset or calibrated camera evidence.
 
 - Inventory the supplied folder read-only. Distinguish point clouds, mesh vertices, drawings, manual dimensions, raw depth and photos. Preserve the originals. Keep working copies, derived images, notes, models and paths outside version control. Ask before sending private files to any additional service.
 - Ask only for missing information that changes the result. For a cloud alone, offer this suggestion right away, then inspect the file while the person gathers material.
 
   > Do you have a floor plan with tape or laser readings? A phone photo of a sketch is fine. Please mark where each measurement starts and ends, the units and how high you held the tape. A door or window marked on the sketch helps me check the orientation. I can also start with the scan alone.
 
-- Confirm the output (Rhino, Blender or both), intended use, source units and up direction from the request or reliable metadata. A bounding box can expose a unit mistake but cannot establish units. Use `python3 scripts/cloud.py PATH` for a raw range check. See [capture and inputs](references/capture.md) for other formats, missing dimensions or a return visit.
+- Default to a standalone HTML viewer for a walkthrough. Offer Rhino or Blender only as requested. Confirm intended use, source units and up direction from the request or reliable metadata. A bounding box can expose a unit mistake but cannot establish units. Use `python3 scripts/cloud.py PATH` for a raw range check. See [capture and inputs](references/capture.md) for other formats, missing dimensions or a return visit.
 - Explain the path for this scan early. The supplied builder needs named sections and a rectangular room recipe. Offer to prepare them when applicable. For a full apartment, explain which parts need custom geometry and what can be checked before approval.
 
 ## 2. Prepare a comparison the person can check
@@ -25,6 +30,8 @@ Commands here run from this skill's directory. Resolve paths from that directory
 2. Run `python3 scripts/review.py CASE`. Inspect the section. Move the cut if cabinetry or gaps hide the walls. Compare more than one height before accepting a wall. Save evidence for discarded interpretations.
 3. When a plan exists, propose landmark pairs yourself where identifiable. Spread fit pairs apart and hold back other corners or jambs, including one away from the fit line. Check handedness, room sequence and openings. Use `Edit pairs` for ambiguity. The drawing moves onto the scan. Perspective correction, if needed, belongs on a copy of the raster only.
 4. Transcribe the marked dimensions. Send the person a short list of uncertain numbers and endpoints, with room names. Keep guesses as `note`. Compare corresponding finishes at matching heights. Use [the measurement method](references/measurement.md) for sections, scale, closure and independent checks. For a rectangular room, prepare the [recipe and comparison sections](references/modeling.md) so the person can see the effect of straightening the walls before agreeing. Rerun the review when inputs change.
+
+5. Inspect the proposed outline and openings on the displayed slice. Check every flagged gap against photographs and another height. A closed leaf can explain points inside an opening. A scan gap alone cannot prove a door. Report unresolved evidence before approval.
 
 **Show your work.** Give the person the local `review.html`, its review ID, what matches, the largest discrepancy and one concrete question tied to a feature they can recognize. For example, “Does point E sit on the left jamb of the door you entered through? The width next to the window differs by 18 mm. Is that line on bare plaster or tile?” Use the actual IDs and values. With no plan, ask them to identify a distinctive opening in the slice and accept the scan-only limitations.
 
@@ -38,6 +45,7 @@ Commands here run from this skill's directory. Resolve paths from that directory
 
 - For one rectangular room the optional recipe generates `scene.json`. Otherwise use `verified.json` and [modeling guidance](references/modeling.md) to create the geometry for this project. Without a room recipe the build step saves only the verified record.
 - Build the interior shell first. Resolve shared walls and opening locations before adding details. Separate observed, inferred and assumed dimensions. Use pictures to identify fixtures and corroborate positions. Keep uncertain objects easy to hide. If the evidence changes the layout or scale, review the new inputs again.
-- Use [export and QA](references/export.md) for the chosen program. Reopen the result, check the units, compare the modeled surfaces to the cloud and the dimensions to held-out measurements. Verify individual selectability and opening clearances. Record failures separately from unchecked items.
+- For a walkthrough, follow [the viewer guide](references/viewer.md). Prepare `details.json` yourself and run `python3 scripts/viewer.py CASE`. For a custom layout, supply an aligned box scene and explain any simplification. Check the arrows, IDs, photos and overlay in the delivered file. Never pass off a render as a site photo. If the person also wants the details in CAD, add `--scene-out CASE/model/detailed.json` and export that scene.
+- For a requested CAD file, use [export and QA](references/export.md) for the chosen program. Reopen the result, check the units, compare the modeled surfaces to the cloud and the dimensions to held-out measurements. Verify individual selectability and opening clearances. Record failures separately from unchecked items.
 
-Return the model paths, evidence overlay, residuals in mm, assumptions, files to rerun and a prioritized remeasurement list. State which outputs were actually reopened and what remains unverified. Keep the case private unless the person explicitly authorizes publication.
+Lead with the local `room.html` link for a walkthrough. Return any model paths, evidence overlay, residuals in mm, assumptions, files to rerun and a prioritized remeasurement list. State which outputs were actually reopened and what remains unverified. Keep the case private unless the person explicitly authorizes publication.

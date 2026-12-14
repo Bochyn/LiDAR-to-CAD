@@ -12,7 +12,7 @@ TYPES.update(zip("int8 uint8 int16 uint16 int32 uint32 float32 float64".split(),
 UNITS = {"mm": 1, "cm": 10, "m": 1000, "in": 25.4, "ft": 304.8}
 
 
-def ply(stream):
+def ply(stream, color=False):
     if stream.readline(16).strip() != b"ply":
         raise ValueError("Missing PLY signature")
     fmt, count, element = None, None, None
@@ -42,6 +42,9 @@ def ply(stream):
     if not count or count < 0 or not {"x", "y", "z"} <= props.keys():
         raise ValueError("Expected vertices with x, y, z")
     xyz = [list(props).index(k) for k in "xyz"]
+    channels = ("red", "green", "blue")
+    if color and all(props.get(k) == "B" for k in channels):
+        xyz.extend(list(props).index(k) for k in channels)
     if fmt == "ascii":
         for _ in range(count):
             values = stream.readline().split()
@@ -77,7 +80,7 @@ def finite(values, n):
     return values
 
 
-def points(path, config):
+def points(path, config, color=False):
     unit, up = config.get("units"), config.get("up")
     if unit not in UNITS or up not in ("x", "y", "z"):
         raise ValueError("Set survey.json units (mm, cm, m, in, ft) and up (x, y, z) explicitly")
@@ -86,7 +89,9 @@ def points(path, config):
     angle = math.radians(finite([config.get("yaw_deg", 0)], 1)[0])
     c, s = math.cos(angle), math.sin(angle)
     with path.open("rb") as stream:
-        for x, y, z in (ply if path.suffix.lower() == ".ply" else xyz)(stream):
+        samples = ply(stream, color=color) if path.suffix.lower() == ".ply" else xyz(stream)
+        for sample in samples:
+            x, y, z = sample[:3]
             if not (math.isfinite(x) and math.isfinite(y) and math.isfinite(z)):
                 raise ValueError("Scan contains non-finite coordinates")
             if up == "y":
@@ -94,7 +99,7 @@ def points(path, config):
             elif up == "x":
                 x, y, z = y, z, x
             x, y, z = x*mul - ox, y*mul - oy, z*mul - oz
-            yield c*x - s*y, s*x + c*y, z
+            yield (c*x - s*y, s*x + c*y, z) + sample[3:]
 
 
 class Section:

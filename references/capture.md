@@ -1,5 +1,11 @@
 # Capture an interior someone else can reconstruct
 
+## Start on the phone
+
+Check for LiDAR on the device. Offer [Modelar](https://apps.apple.com/app/id1572844190) for an App Store route with free point cloud export. For open-source capture, [LiDAR Scanner](https://github.com/Dominik-Hagmann/lidar-scanner-ios) requires a Mac and Xcode. Choose Point Cloud mode and keep its separate images. In [Polycam](https://learn.poly.cam/hc/en-us/articles/27756102599572-What-File-Types-Can-Polycam-Export), check the available formats first. Space Mode on Free offers a glTF mesh. Direct point cloud export is listed under Business and Enterprise.
+
+Try exporting a small patch as a PLY point cloud, ideally with RGB, or plain XYZ. Keep the original file. Establish units and which axis is up. Read the header and run `python3 scripts/cloud.py PATH`. Inspect the file for mesh faces or Gaussian properties first. If it is a mesh or splat, request the actual point cloud or follow the conversion guidance below. A readable vertex list alone cannot certify this is a measured cloud.
+
 ## If you have five minutes before leaving
 
 1. Walk the perimeter slowly. Give the scanner overlapping views as you pass a doorway. Revisit the starting opening and compare the two ends of the loop. Capture both faces of partitions where accessible.

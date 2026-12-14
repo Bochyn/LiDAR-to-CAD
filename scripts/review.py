@@ -19,8 +19,9 @@ HERE = Path(__file__).resolve().parent
 def demo(case):
     src = HERE.parent / "examples" / "room"
     case.mkdir(parents=True, exist_ok=False)
-    for name in ("measurements.csv", "survey.json", "plan.png"):
+    for name in ("measurements.csv", "survey.json", "plan.png", "details.json"):
         shutil.copyfile(src / name, case / name)
+    shutil.copytree(src / "photos", case / "photos")
     runpy.run_path(str(src / "generate.py"))["generate"](case / "scan.ply")
 
 
@@ -92,6 +93,30 @@ def room_checks(room, sections, scale):
     return result
 
 
+def opening_overlay(data):
+    """Check proposed gaps against the displayed section. A closed leaf can also give hits."""
+    r = data["config"]["room"]
+    x, y, z = (data["sections"][r[k]] for k in "xyz")
+    x0, x1 = x["low_mm"], x["high_mm"]
+    y0, y1 = y["low_mm"], y["high_mm"]
+    low, high = (v - z["low_mm"] for v in data["config"]["slice_mm"])
+    data["outline"] = [[x0,y0], [x1,y0], [x1,y1], [x0,y1]]
+    data["openings"] = []
+    for o in r.get("openings", []):
+        offset, width, sill, head = finite([o[k] for k in ("at_mm", "width_mm", "bottom_mm", "top_mm")], 4)
+        wall = o["wall"]
+        across = wall in ("south", "north")
+        axis = 0 if across else 1
+        face = {"south": y0, "north": y1, "west": x0, "east": x1}[wall]
+        a = (x0 if across else y0) + offset
+        b = a + width
+        line = [[v, face] if across else [face, v] for v in (a, b)]
+        hits = None
+        if width > 100 and sill <= low and high <= head:
+            hits = sum(a+50 < p[axis] < b-50 and abs(p[1-axis]-face) <= 15 for p in data["points"])
+        data["openings"].append({"id":o["id"], "line":line, "hits":hits})
+
+
 def inspect(case):
     paths = inputs(case)
     manifest, scan, image, tape = paths
@@ -112,6 +137,7 @@ def inspect(case):
     data["scale"] = compare(tape, data["sections"]) if tape else None
     if "room" in config:
         data["room_checks"] = room_checks(config["room"], data["sections"], data["scale"])
+        opening_overlay(data)
     if fingerprint(inputs(case)) != key:
         raise ValueError("Inputs changed during analysis. Restart review.")
     return data

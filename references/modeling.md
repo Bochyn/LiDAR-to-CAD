@@ -27,3 +27,7 @@ Use the built-in box exporters for compatible parts only. For irregular geometry
 ## Photographs and video
 
 Treat unregistered footage as visual evidence. If reconstructing additional points, check parallax, camera paths, scale and withheld matches in each segment. Reject impossible camera positions and repeated-texture mismatches. Keep any unverified segment separate, including one with a small reprojection error. Avoid using the same measurements for both registration and independent validation.
+
+## Inspect openings before accepting a room
+
+The review draws the proposed inside faces and opening widths. It counts points on the displayed horizontal sample within 15 mm of a face, excluding 50 mm at each jamb. A narrow opening or a cut extending beyond its vertical range is marked unchecked. These bands are diagnostic choices. Check the full cloud at several heights. A closed door, a pane of glass and an incorrectly placed opening can all produce hits. Empty scan space can be missing data. Compare a photo and a measured jamb offset before deciding.

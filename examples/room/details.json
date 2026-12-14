@@ -1,0 +1,56 @@
+{
+  "title": "The studio",
+  "synthetic": true,
+  "items": [
+    {
+      "id": "W01", "kind": "Window", "name": "Above the desk", "wall": "north",
+      "at_mm": [3200, 3400, 1560], "status": "measured",
+      "dimensions_mm": {"Opening width": 1600, "Opening height": 1280, "Sill height": 920},
+      "note": "The opening starts 2,400 mm from the west corner. The desk below it also appears in the scan.",
+      "photos": [{"file":"window.jpg","point":[0.5,0.5]}],
+      "parts": [[2400,3440,920,2460,3520,2200],[3940,3440,920,4000,3520,2200],
+                [2460,3440,920,3940,3520,980],[2460,3440,2140,3940,3520,2200],
+                [3170,3450,980,3230,3510,2140]]
+    },
+    {
+      "id":"S01", "kind":"Sill", "name":"Oak window sill", "wall":"north",
+      "at_mm":[2690,3330,897], "status":"measured",
+      "dimensions_mm":{"Thickness":46,"Projection":95,"Top above floor":920},
+      "note":"Measure the front edge separately from the height above the finished floor.",
+      "photos":[{"file":"sill.jpg","point":[0.5,0.5]}],
+      "parts":[[2360,3305,874,4040,3400,920]]
+    },
+    {
+      "id":"G01", "kind":"Outlet", "name":"By the window", "wall":"north",
+      "at_mm":[1940,3388,300], "status":"inferred",
+      "dimensions_mm":{"Centre above floor":300,"From west corner":1940},
+      "note":"The wall view locates the plate. The cloud alone cannot resolve the two sockets. Count this as one plate.",
+      "photos":[{"file":"outlet.jpg","point":[0.5,0.5]},{"file":"pair.jpg","point":[0.5,0.5]}],
+      "parts":[[1864,3387,258,2016,3400,342],[1870,3383,264,1936,3387,336],[1944,3383,264,2010,3387,336]]
+    },
+    {
+      "id":"D01","kind":"Door","name":"Studio entrance","wall":"south",
+      "at_mm":[1050,0,1050],"status":"measured",
+      "dimensions_mm":{"Opening width":900,"Opening height":2100,"From west corner":600},
+      "note":"The scan shows the opening. The reference shows the door closed. Trim is outside the opening.",
+      "photos":[{"file":"door.jpg","point":[0.5,0.5]}],
+      "parts":[[535,0,0,600,18,2100],[1500,0,0,1565,18,2100],[535,0,2100,1565,18,2165]]
+    },
+    {
+      "id":"L01","kind":"Switch","name":"Next to the door","wall":"south",
+      "at_mm":[1810,15,1130],"status":"inferred",
+      "dimensions_mm":{"Centre above floor":1130,"From jamb":310},
+      "note":"Confirm which edge of the casing the tape touched before locating the switch for installation.",
+      "photos":[{"file":"switch.jpg","point":[0.5,0.5]}],
+      "parts":[[1768,0,1088,1852,12,1172],[1778,12,1098,1842,17,1162]]
+    },
+    {
+      "id":"G02","kind":"Outlet","name":"Along the side wall","wall":"west",
+      "at_mm":[14,1360,300],"status":"inferred",
+      "dimensions_mm":{"Centre above floor":300,"From entrance wall":1360},
+      "note":"A single socket on the west wall. Compare its height with the double outlet under the window.",
+      "photos":[{"file":"west.jpg","point":[0.5,0.5]}],
+      "parts":[[0,1318,258,12,1402,342],[12,1325,265,16,1395,335]]
+    }
+  ]
+}
