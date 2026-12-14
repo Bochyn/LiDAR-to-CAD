@@ -2,9 +2,9 @@
 
 **Scan one room. Give the files to your agent. Open `room.html` and walk through the details.**
 
-[Download the working example](https://github.com/Bochyn/lidar-to-cad/raw/refs/tags/v0.2.0/docs/room.html) · [Copy the prompt](#copy-this-into-your-agent) · [What to capture](references/capture.md)
+[Download the example and field guide (ZIP)](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.2.1.zip) · [Copy the prompt](#copy-this-into-your-agent) · [What to capture](references/capture.md)
 
-Save the HTML file and open it in a desktop browser. Press **←** and **→** to move between the window, sill, outlets, door and switch. Select **Outlet** to see two plates. Pick **G01**, try **Close-up**, then drag the slider from the model to the original points. Both layers share the same camera. Each of the two views shows the same plate. All demo images are rendered.
+Unzip the folder and open `docs/room.html` in a desktop browser. Press **←** and **→** to move between the window, sill, outlets, door and switch. Select **Outlet** to see two plates. Pick **G01**, try **Close-up**, then drag the slider from the model to the original points. Both layers share the same camera. Each of the two views shows the same plate. All demo images are rendered.
 
 ![The interactive room viewer with a selected window, 3D cutaway, reference render and dimensions.](docs/viewer.png)
 
@@ -17,7 +17,7 @@ This repository contains the MIT-licensed skill, local tools and a **fictional r
 Use a coding agent that can run Python and read local files. Give it a new private folder **outside the repository**. Your agent prepares the files and runs the commands.
 
 ```text
-Clone https://github.com/Bochyn/lidar-to-cad.git at tag v0.2.0 into a
+Clone https://github.com/Bochyn/lidar-to-cad.git at tag v0.2.1 into a
 new folder if needed. Read SKILL.md and follow it. I want a private,
 standalone room.html like the example. Work on copies. Ask before
 sending anything to another service. Never publish my survey.
@@ -42,7 +42,7 @@ Already cloned? Point your agent at [SKILL.md](SKILL.md). Keep this folder toget
 
 ## What to bring back
 
-[Download the field guide](https://github.com/Bochyn/lidar-to-cad/raw/refs/tags/v0.2.0/docs/field-guide.html) and open it in a browser. Check a sample export, record your readings and save a personal prompt and CSV before closing the page. The form keeps your input in memory only.
+Open `docs/field-guide.html` from the [unzipped kit](https://github.com/Bochyn/lidar-to-cad/archive/refs/tags/v0.2.1.zip) in a browser. Check a sample export, record your readings and save a personal prompt and CSV before closing the page. The form keeps your input in memory only.
 
 1. **Point cloud.** On a LiDAR-equipped iPhone try [Modelar](https://apps.apple.com/app/id1572844190) for a free point cloud export, or use [LiDAR Scanner](https://github.com/Dominik-Hagmann/lidar-scanner-ios) for an open-source capture route that requires a Mac and Xcode. Already using [Polycam](https://learn.poly.cam/hc/en-us/articles/27756102599572-What-File-Types-Can-Polycam-Export)? Check your plan for point cloud export. Try a corner and a doorway first. Select **Point Cloud → PLY** with RGB if possible, or plain XYZ. Confirm units and the up axis. The first two options are based on their published export capabilities. Check your actual file before committing to a full scan.
 2. **Sketch and measurements.** Mark the entrance, door swing and both ends of each reading. Measure width and depth at two different locations each. Save one pair for independent checks. Add the room height and measurement height.
@@ -55,7 +55,7 @@ The supplied builder models a rectangular room from sections and openings specif
 Generate the standalone example from the included inputs. The result is the same page as [docs/room.html](docs/room.html).
 
 ```sh
-git clone --branch v0.2.0 --depth 1 https://github.com/Bochyn/lidar-to-cad.git
+git clone --branch v0.2.1 --depth 1 https://github.com/Bochyn/lidar-to-cad.git
 cd lidar-to-cad
 python3 scripts/viewer.py --demo
 ```
