@@ -18,7 +18,7 @@ Update it as I send corrections. Tell me what to measure on site.
 Ask before sharing anything or making the final model.
 ```
 
-The agent opens your scan in a browser. Rotate it, slide between the scan and the model, then tell the agent what to change. Refresh the same page to see the update. Pick a window or an outlet to see its photo and measurements.
+The agent opens your scan in a browser. Rotate it and slide between the scan and the model. If the agent needs a better view, it will show you which wall to photograph and why. Send the photo in chat and refresh the same page after the update. Pick a window or an outlet to see its photo and measurements.
 
 ![The scan overlaid on a fictional room, with the selected window, its reference image and dimensions.](docs/scan-review.png)
 
@@ -40,7 +40,7 @@ Read [SKILL.md](SKILL.md) before starting. Use Python 3.10+ and a private workin
 
 1. [Check the capture](references/capture.md) and [input files](references/case.md). Confirm units and the up axis. Follow the [first-room guide](references/first-room.md) to open the first 3D view.
 2. [Assess coverage](references/quality.md), [check measurements](references/measurement.md) and [trace the layout](references/modeling.md). Ask for one useful correction at a time. Update the same view.
-3. [Link photos to details](references/viewer.md) and wait for the person's confirmation. [Export and reopen](references/export.md) the approved model. Keep unresolved measurements visible.
+3. [Link photos to details](references/viewer.md) and resolve gaps in chat. Only use `update --request-confirmation` for the final decision. Wait for the person's confirmation. [Export and reopen](references/export.md) the approved model. Keep unresolved measurements visible.
 
 Run `python3 -m unittest discover -s tests` for the portable checks.
 

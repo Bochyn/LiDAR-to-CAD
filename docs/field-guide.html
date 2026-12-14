@@ -257,7 +257,7 @@ function update(){
   'Show the drawing aligned to the point cloud, or a scan-only section. Compare W1 and D1 separately from W2 and D2. Preserve the original scale unless checks support a change and I agree. Report signed differences in mm and their locations.',
   'Before modeling, show me the preview of the proposed walls and openings on the scan. Write a local helper if needed. Inspect nearby points and missing coverage at several heights. Distinguish a closed door from a wall. Flag conflicts and ask for a photo or remeasurement.',
   'Prepare details.json using references/viewer.md. Keep unresolved counts. Show the evidence gaps before I decide.',
-  'Wait for my own approval.json and my confirmation of the proposed geometry. Never approve for me. Regenerate the review for changed inputs.',
+  'Ask me in chat for one specific photo or measurement at a time. Show the confirmation form with --request-confirmation only after I have seen the layout and want the final model. Wait for my own approval.json. Never approve for me. Regenerate the review for changed inputs.',
   'After approval, build the reviewed layout. Include a verified download using --with-3dm if I asked for Rhino. Link my photos, dimensions and requested details to the model. Generate room.html and test arrow navigation, close-ups and transitions between model and points. Report unverified dimensions. Reopen the output, check the held-out spans and openings against the scan. Ask before guessing. Verify fabrication dimensions on site.'
  ].filter(Boolean);
  $('notes').value=brief.join('\n\n');

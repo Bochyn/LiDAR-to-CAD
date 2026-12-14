@@ -51,6 +51,8 @@ def status(case):
 def update(case, *, photo=None, wall=None, item=None, **guidance):
     if (photo is not None) != bool(wall or item) or (wall and item):
         raise ValueError("Use --photo with either --wall or --item")
+    if guidance.get("request_confirmation") and photo:
+        raise ValueError("Show the new photo in a normal update before asking for confirmation")
     if not photo:
         return brief(case, review.prepare(case, **guidance))
     path, folder = case / "details.json", case / "photos"
@@ -111,6 +113,8 @@ def main():
     start.add_argument("--tolerance-mm", type=float)
     edit = commands.add_parser("update", help="Refresh the same review after evidence or survey edits")
     edit.add_argument("--photo", type=Path)
+    edit.add_argument("--request-confirmation", action="store_true",
+                      help="After inspecting the latest view, invite the person to decide. Never grants approval.")
     group = edit.add_mutually_exclusive_group()
     group.add_argument("--wall", choices=["north", "south", "west", "east"])
     group.add_argument("--item", help="Existing detail ID")
@@ -131,7 +135,8 @@ def main():
                                                      focus_wall=a.focus_wall, ask=a.ask, change=a.change))
             elif a.action == "update":
                 result = update(a.case, ask=a.ask, change=a.change, photo=a.photo, item=a.item,
-                                wall=a.wall, lang=a.lang, focus_wall=a.focus_wall)
+                                wall=a.wall, lang=a.lang, focus_wall=a.focus_wall,
+                                request_confirmation=a.request_confirmation)
             else:
                 result = status(a.case)
         print(json.dumps(result, ensure_ascii=False, allow_nan=False))

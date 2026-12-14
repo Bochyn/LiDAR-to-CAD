@@ -96,7 +96,7 @@ body.review{width:100%;max-width:none;padding:0;overflow:hidden}
 .review nav{border-top:0}
 .review #stage{height:clamp(360px,43vw,640px)}
 
-#work{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+#work{padding:10px 0 14px;border-bottom:1px solid var(--line)}
 #overview{margin-top:24px}
 #overviewTitle{font-size:19px;font-weight:550;letter-spacing:-.03em;margin:0 0 12px}
 #roomDims div{padding:9px 0}
@@ -106,7 +106,7 @@ body.review{width:100%;max-width:none;padding:0;overflow:hidden}
 .below #overviewTitle{font-size:16px;margin-bottom:6px}
 .below #roomDims{display:flex;flex-wrap:wrap;border-top:1px solid var(--line);column-gap:clamp(12px,3vw,46px)}
 .below #roomDims div{display:block;border:0}
-#overview[hidden]+#work{border:0;margin:0}
+#work:not([hidden])+#overview{margin-top:16px}
 #scaleNote{font-size:14px;margin:6px 0;color:var(--dim)}
 #overview.below #scaleNote{margin:0}
 #evidence #task{font-size:clamp(18px,1.58vw,23px);line-height:1.24}
@@ -127,10 +127,10 @@ body.review{width:100%;max-width:none;padding:0;overflow:hidden}
 }
 @media(max-width:380px){.tools{height:auto;flex-wrap:wrap;gap:0}.zoom{margin-left:auto}}
 #task{font-weight:550;letter-spacing:-.03em;color:var(--ink);margin:10px 0}
-#delta,#gaps{font-size:14px;line-height:1.42}
+#delta{font-size:15px;line-height:1.42}
 #warn{color:#8e411e;font-size:14px}
-#task,#delta,#gaps,#warn{text-wrap:pretty}
-#work #delta{font-size:15px}
+#task,#delta,#warn{text-wrap:pretty}
+#look{font-weight:550;margin-top:2px}
 .review #dims dd{font:500 15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .review #meta{margin-bottom:10px}
 #work button{min-height:32px;font-size:14px;text-align:left}
@@ -170,18 +170,18 @@ body.review{width:100%;max-width:none;padding:0;overflow:hidden}
 <p id="reading" class="mono" role="status" hidden></p>
 </section>
 <section id="evidence" aria-label="Evidence">
-<div id="overview" hidden>
-<h2 id="overviewTitle"></h2><dl id="roomDims"></dl>
-<p id="scaleNote"></p>
-</div>
 <div id="work" hidden>
 <p id="task"></p><p id="delta"></p>
-<p id="warn"></p><p id="gaps"></p>
-<div class="bar"><button id="look"></button><button id="feedback">Suggest a change</button></div>
+<p id="warn"></p>
+<button id="look"></button>
 <div id="wallView" hidden>
 <img id="wallImage" alt="">
 <div class="bar"><button id="wallPrev" aria-label="Previous wall photo">←</button><button id="wallCaption"></button><button id="wallNext" aria-label="Next wall photo">→</button></div>
 </div>
+</div>
+<div id="overview" hidden>
+<h2 id="overviewTitle"></h2><dl id="roomDims"></dl>
+<p id="scaleNote"></p>
 </div>
 <div class="tools"><div class="group"><button id="wide">Full view</button><button id="crop">Close-up</button></div>
 <div id="frames"><button id="back" aria-label="Previous photo">←</button><span id="frame"></span><button id="forward" aria-label="Next photo">→</button></div></div>
@@ -207,7 +207,7 @@ const pl=data.lang==='pl', say=(en,polish)=>pl?polish:en;
 if(pl){
   document.documentElement.lang='pl';
   const labels={plan:'Rzut',overlay:'Nakładka',scan:'Chmura',cloudLabel:'Chmura',fit:'Całość',
-    wide:'Cały kadr',crop:'Zbliżenie',show:'Pokaż',absent:'Brakuje zdjęcia',feedback:'Zgłoś poprawkę',
+    wide:'Cały kadr',crop:'Zbliżenie',show:'Pokaż',absent:'Brakuje zdjęcia',
     spaceLabel:'Widok'};
   for(const [id,label] of Object.entries(labels))$(id).textContent=label;
   for(const [id,label] of Object.entries({minus:'Oddal',plus:'Przybliż',mix:'Od modelu do skanu',
@@ -239,7 +239,6 @@ if(!preview&&data.download3dm){
 if(preview){
   body.classList.add('review');
   themeTarget.dataset.theme='light';
-  $('work').hidden=false;
   $('overlay').hidden=bare;
   $('model').hidden=$('mix').parentNode.hidden=bare;
   const info=data.iteration;
@@ -251,19 +250,13 @@ if(preview){
   else if(info.dimensions==='exceeded'||info.dimensions==='inconclusive'||data.check)
     warning=say('The measurements need another check before you use them.',
                 'Wymiary wymagają ponownego sprawdzenia.');
-  else if(info.warning)warning=say('Some parts of the model may be misplaced. Check the plan.',
-                                 'Część modelu może być przesunięta. Sprawdź rzut.');
+  else if(info.warning)warning=say('Some wall positions are uncertain.',
+                                  'Położenie części ścian jest przybliżone.');
 
   $('warn').textContent=warning;$('warn').hidden=!warning;
-  $('gaps').hidden=!info.missing.length;
-  $('gaps').textContent=say('Still to check · ','Do sprawdzenia · ')+info.missing.join(', ');
+  $('work').hidden=!(info.ask||info.change||warning||data.walls.length);
   $('look').hidden=bare||!['North','South','West','East'].includes(info.wall);
   $('look').textContent=say('Show this wall','Pokaż tę ścianę');
-  $('feedback').onclick=()=>{
-    document.getElementById('decision').open=true;
-    const notes=document.getElementById('notes');
-    notes.focus();notes.scrollIntoView({block:'center'});
-  };
 }
 const items=data.items, frame=data.frame, limits=data.bounds;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -351,7 +344,9 @@ $('scaleNote').textContent=(data.unscaled&&!data.synthetic
   : say('Dimensions are estimates. ','Wymiary są orientacyjne. '))+
   say('Check measurements on site before ordering or fitting.',
       'Przed zakupem lub montażem sprawdź wymiary na miejscu.');
-if(!empty){
+if(!empty&&preview){
+  $('evidence').append($('overview'));
+}else if(!empty){
   $('overview').classList.add('below');
   $('stage').parentNode.append($('overview'));
 }

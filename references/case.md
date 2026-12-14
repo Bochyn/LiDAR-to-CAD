@@ -42,6 +42,8 @@ Leave `anchors` out for a manual start. For agent-selected correspondences, each
 
 `max_error_mm` is an optional project limit on **landmark offsets**. When provided, any point above the limit blocks approval. The example uses 35 mm solely for its fictional drawing. Without a limit the reviewer judges the offsets. Allow for the image resolution and landmark picking uncertainty. Never increase a limit merely to get approval.
 
+During collection the person sends evidence and corrections in chat. To show the decision at the end, inspect the current view and run `python3 scripts/room_tool.py update "CASE" --request-confirmation` on those same inputs. For a standalone alignment review use `python3 scripts/review.py CASE --request-confirmation` after the initial review. A regular update hides the decision again. This step only invites a human decision.
+
 **Save corrections** downloads `changes.json` with notes and current pairs. Correct the inputs and review again. **Save confirmation** downloads `approval.json` after both confirmations. The file records the selected pairs, review mode, notes and a SHA-256 digest of the named inputs. A scan-only case has no plan transform. The digest catches stale inputs. It cannot verify a person's identity or enforce which file they chose to approve. The operator must supply the actual decision.
 
 `python3 scripts/build.py CASE PATH_TO_APPROVAL` rechecks the digest, mode, fit and checks and writes `CASE/model/verified.json`. The 2×3 transform maps [u,v,1] to [X,Y] in mm. Subsequent 3D geometry uses the scan frame. Use a new `--out` directory for another run. A changed opening or measurement needs a new review. See [measurements](measurement.md) and [the optional room recipe](modeling.md).

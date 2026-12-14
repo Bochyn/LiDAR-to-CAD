@@ -39,14 +39,34 @@ class OfflineViewer(unittest.TestCase):
               const first = find('photo').src;
               find('next').click();
               if (!first.startsWith('data:image') || find('photo').src === first) throw Error('photo');
-              find('feedback').click();
-              if (!document.getElementById('decision').open) throw Error('decision');
-              if (document.activeElement.id !== 'notes') throw Error('feedback');
+              if (find('feedback') || find('gaps')) throw Error('delegated triage');
+              if (!document.getElementById('decision').hidden) throw Error('early confirmation');
+              if (document.getElementById('approve').offsetWidth) throw Error('early approval');
+              if (find('task').getBoundingClientRect().top >= find('roomDims').getBoundingClientRect().top)
+                throw Error('request buried below measurements');
               document.querySelector('#tape .locate').click();
               if (!document.getElementById('where').textContent) throw Error('section');
               document.documentElement.dataset.check = 'passed';
             </script></body>""")
             self.check_html(html)
+            self.assertFalse((case / "model").exists())
+
+    def test_decision_is_offered_only_when_the_agent_requests_it(self):
+        with tempfile.TemporaryDirectory() as root:
+            case = Path(root) / "room"
+            review.demo(case)
+            review.prepare(case, lang="pl")
+            review.prepare(case, request_confirmation=True)
+            page = (case / "review.html").read_text(encoding="utf-8")
+            self.check_html(page.replace("</body>", """<script>
+              const studio = $('studio').shadowRoot;
+              if ($('decision').hidden || !$('decisionTitle').offsetWidth) throw Error('missing decision');
+              if (studio.getElementById('task').offsetHeight) throw Error('another request');
+              if (!$('approve').disabled || $('orientation').checked || $('units').checked)
+                throw Error('agent signed on behalf of user');
+              document.documentElement.dataset.check = 'passed';
+            </script></body>"""))
+            self.assertFalse((case / "approval.json").exists())
             self.assertFalse((case / "model").exists())
 
     def exercise(self, items, assertion):

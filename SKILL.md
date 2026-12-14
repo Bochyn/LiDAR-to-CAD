@@ -41,6 +41,8 @@ The person can download the preview immediately. **Download 3D** saves the propo
 
 Privately inspect the two cuts and available wall views in `inspection.path`. Compare the 3D view, section and coverage maps. Use `--focus-wall` for the actual wall the person should look at. Check it against what you can see before showing it. Never send the analysis sheet unless asked. Read `quality` in `report.json` and [interpret it](references/quality.md). Resolve any unit, axis, crop or tilt mistake first. When a tape reading is supplied, match the exact station and rerun the report before answering about tolerance.
 
+**Lead the investigation.** The default request is a suggestion for you to check. Inspect existing photos, the two cuts and wall views first. Resolve anything you can yourself. Give the person one request in chat and on the page, naming the feature, the exact shot or measurement needed and what you can establish from it. Never ask them to diagnose a bad fit, find mistakes in the model or fill in a form to continue. Mention a wall feature only if you can identify it. If you already have the photo, use it. If it is obstructed, explain exactly what a different angle must reveal. If no further evidence would help, stop asking.
+
 **After every new observation**, follow [the update loop](references/first-room.md#update-one-review). Work on the same case. Link a photo, improve the proposed geometry or inventory where the evidence supports it, then use `update` with `--change` and `--ask` in the person's language. Point to a specific object in the room. Return the same link. Tell them to refresh it, say what changed, and ask for only the next missing thing. Verify the change is visible. Do not just describe the work or send a flat screenshot.
 
 **Before asking for more** use the photos, section cuts and notes you already have. A photo can identify a switch. A tape reading can establish its height. A second scan is useful only for missing shape that changes the result. If one is justified, give a short route with a recognisable start and end. Keep separate scans in separate frames until registration has independent checks. The [Modelar guide](references/modelar.md) covers both active and saved scans.
@@ -56,13 +58,17 @@ If the person only wants to explore, give them the current working view now. If 
 - Inspect photos or local video contact sheets before requesting more. Resolve each proposed opening against jambs, a second cut and images. A closed leaf can cause points in a doorway. A hole can mean missing data. Model visible returns and test an independent span using [modeling](references/modeling.md).
 - Prepare [the inventory](references/viewer.md) before the decision. Give physical items distinct IDs. Tie each to an image and a documented position when available. Ask for the centre from a named corner and finished floor when needed. Keep unplaced items `unverified` without coordinates. Record known remaining counts in `unresolved`. Never claim completeness from the recorded count.
 
-## 4. Let the person correct or approve
+## 4. Ask for confirmation only at the end
 
-Use `python3 scripts/room_tool.py status "CASE"`. If outdated, run `update` again. Inspect the new report, span differences, gaps and proposed geometry. Give the person the current review link. Ask about one recognizable feature. Use **Plan and measurements** for your own diagnostics. If the plan is misaligned, propose corrected landmarks yourself. Offer **Edit pairs** only if they want to move points themselves. State any unmet tolerance or assumption before asking for a decision. A scan-only decision covers the displayed evidence.
+Use `python3 scripts/room_tool.py status "CASE"`. Inspect the current view yourself. Resolve any incorrect alignment, opening conflicts and missing evidence for the agreed scope. Keep unmatched details and measurement limits explicit. A correction in chat is enough. Apply it yourself and run a regular `update`. If the person only wants to explore, leave them in the interactive preview.
 
-- A chat correction is enough to iterate. **Save corrections** downloads a file for sending notes or edited pairs. Read both. Fix the issue, regenerate the page and show the revision.
-- Once ready, explain **Confirm or correct the layout → Save confirmation** in their language. The person checks the two statements and returns the downloaded confirmation in chat or the shared input folder. This is their decision file (`approval.json`). Wait for it. Never write, simulate or reuse a mismatched decision. Read notes and resolve contradictions first. A matching fingerprint records the reviewed inputs. It cannot authenticate a person or certify dimensions.
-- Keep iterating on the 3D preview until the person is ready. Without approval, stop before writing the final scene, walkthrough or CAD exports. If only a section exists, agree on the actual proposed geometry separately before modeling.
+Once the person wants a final model and has seen the latest layout, run this separately on the unchanged case. If they choose to finish with gaps, name what will be omitted or approximate first.
+
+```sh
+python3 scripts/room_tool.py update "CASE" --request-confirmation
+```
+
+This shows **Confirm the layout** on the same page. It grants no approval. Do not combine it with a new request or photo. Have the person refresh the file, check the two statements and send you the saved confirmation in chat or the shared folder. Wait for their `approval.json`. Never manufacture it, approve for them or reuse a mismatched decision. Read their notes. A fingerprint records the reviewed inputs and cannot authenticate a person or certify dimensions. A further update returns to collecting evidence. A scan-only decision cannot confirm unseen geometry.
 
 ## 5. Deliver and prove it works
 

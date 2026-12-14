@@ -73,6 +73,54 @@ class RoomTool(unittest.TestCase):
         self.assertNotEqual(third["iteration"]["ask"], second["iteration"]["ask"])
         self.assertFalse(any((self.case / n).exists() for n in ("room.html", "approval.json", "model")))
 
+    def test_request_confirmation_is_explicit_and_never_approves(self):
+        review.demo(self.case)
+        first = self.run_tool("update", self.case, "--lang", "pl", "--ask", "Podeślij zdjęcie.")
+        self.assertFalse(first["iteration"]["request_confirmation"])
+        args = ("update", self.case, "--request-confirmation")
+        self.run_tool(*args, "--ask", "Another task", error=True)
+        end = self.run_tool(*args)
+        self.assertTrue(end["iteration"]["request_confirmation"])
+        self.assertFalse(end["iteration"]["ask"])
+        self.assertEqual(self.run_tool("status", self.case), end)
+        self.assertEqual(self.run_tool(*args), end)
+        self.assertEqual(first["review_id"], end["review_id"])
+        self.assertFalse(any((self.case / n).exists() for n in ("approval.json", "model")))
+        updated = self.run_tool("update", self.case, "--wall", "north", "--photo",
+                                self.source / "photos" / "west.jpg", "--ask", "Zmierz parapet.")
+        self.assertFalse(updated["iteration"]["request_confirmation"])
+        self.assertEqual(updated["iteration"]["ask"], "Zmierz parapet.")
+        self.run_tool(*args, "--wall", "east", "--photo", self.source / "photos" / "west.jpg", error=True)
+        self.assertEqual(updated, self.run_tool("status", self.case))
+        doc = self.case / "details.json"
+        doc.write_text(doc.read_text() + " ")
+        self.assertIn("update", self.run_tool(*args, error=True)["error"])
+
+    def test_weak_wall_guidance_asks_for_evidence_once(self):
+        first = self.start()["iteration"]
+        self.assertIn("photo", first["ask"])
+        self.assertTrue(first["change"])
+        self.assertTrue(first["wall"])
+        second = self.run_tool("update", self.case, "--wall", first["wall"].lower(),
+                               "--photo", self.source / "photos" / "west.jpg")["iteration"]
+        self.assertNotEqual(second["wall"], first["wall"])
+        self.assertNotEqual(second["ask"], first["ask"])
+        self.assertEqual(second, self.run_tool("update", self.case)["iteration"])
+
+    def test_low_support_gets_a_wall_photo_instead_of_a_general_question(self):
+        self.start()
+        report = review.inspect(self.case)
+        q = report["quality"]
+        q["flags"] = ["Obstruction"]
+        q["details"] = []
+        wall = next(f for f in q["surfaces"] if f["name"] == "West")
+        wall["percent"] = 20
+        step = review.iteration(self.case, report, None, None, lang="pl")
+        self.assertEqual(step["wall"], "West")
+        self.assertIn("zdjęcie", step["ask"])
+        self.assertIn("narożniki", step["change"])
+        self.assertFalse(step["request_confirmation"])
+
     def test_missing_ceiling_keeps_xyz_volume_without_a_fake_model(self):
         scan = self.root / "partial.xyz"
         scan.write_text("".join(f"{i} 0 {h}\n{i} 2 {h}\n" for i in range(4) for h in (0, 0.6, 1.2)))
@@ -162,6 +210,9 @@ class RoomTool(unittest.TestCase):
         photo = self.source / "photos" / "outlet.jpg"
         partial = self.run_tool("update", self.case, "--item", "G01", "--photo", photo)
         self.assertEqual(partial["iteration"]["missing"], ["Outlet"])
+        self.assertIn("above the floor", partial["iteration"]["ask"])
+        self.assertIn("Left of window", partial["iteration"]["ask"])
+        self.assertEqual(partial["iteration"]["wall"], "North")
         self.assertIsNone(self.payload()["items"][0]["at"])
         self.assertEqual(self.payload()["items"][0]["photos"], [[0, None]])
         doc = json.loads((self.case / "details.json").read_text())

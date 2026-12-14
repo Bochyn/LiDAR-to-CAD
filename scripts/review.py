@@ -233,34 +233,58 @@ def inspect(case, volume=None):
     return data
 
 
-def next_request(q, pl, home, missing, wall, seen):
-    """Offer one observable action. The agent can replace it with a site-specific request."""
+def next_request(q, pl, home, missing, wall, item):
+    """Provide one evidence request and its purpose until the agent supplies a better one."""
+    def say(en, polish):
+        return polish if pl else en
+
     state = q["dimensions"]["state"]
     if state in ("exceeded", "inconclusive"):
-        return ("Sprawdź zaznaczoną odległość jeszcze raz, od tych samych dwóch punktów." if pl else
-                "Check the marked distance again between the same two points.")
-    if home and q["scope"] == "section":
-        return ("Pokaż na skanie, gdzie wchodzi się do mieszkania." if pl else
-                "Show me the entrance to your home on the scan.")
+        return (say("Send a photo showing both ends of the measurement.",
+                    "Podeślij zdjęcie z zaznaczonymi końcami pomiaru."),
+                say("I need to compare the same two spots in the scan.",
+                    "Sprawdzę odległość między tymi samymi punktami na skanie."))
     if q["scope"] == "section":
-        return ("Pokaż mi na zdjęciu, jak wygląda wejście do pokoju." if pl else
-                "Show me a photo of the entrance to the room.")
-    if q["flags"]:
-        return ("Czy widzisz na modelu ścianę w złym miejscu?" if pl else
-                "Is any wall in the wrong place?")
-    if missing and wall and not seen:
-        return ("Zrób zdjęcie tej ściany od narożnika do narożnika." if pl else
-                "Take a photo of this wall from corner to corner.")
-    if state == "unchecked":
-        return ("Ile jest od podłogi do sufitu przy drzwiach? Jeśli masz miarkę, sprawdź tę wysokość." if pl else
-                "If you have a tape measure, how high is the ceiling beside the door?")
+        if home:
+            return (say("Send a photo looking into your home from the front door.",
+                        "Podeślij zdjęcie wnętrza z progu mieszkania."),
+                    say("It will help me match the entrance to the adjoining rooms.",
+                        "Łatwiej powiążę wejście z sąsiednimi pomieszczeniami."))
+        return (say("Send a photo of the entrance with both sides of the doorway.",
+                    "Podeślij zdjęcie wejścia z obiema stronami futryny."),
+                say("I need to see where the wall ends and the doorway begins.",
+                    "Ustalę, gdzie kończy się ściana i zaczynają drzwi."))
+    if item:
+        label = str(item["name"])[:120]
+        if item.get("wall"):
+            return (say(f"How high is the centre of “{label}” above the floor?",
+                        f"Na jakiej wysokości nad podłogą jest środek elementu „{label}”?"),
+                    say("The photo shows the item. I still need its height to place it on the wall.",
+                        "Mam już zdjęcie. Do umieszczenia tego elementu na ścianie potrzebuję jego wysokości."))
+        return (say(f"Which wall is “{label}” on?",
+                    f"Na której ścianie jest „{label}”?"),
+                say("A nearby door or window helps me place it.",
+                    "Wystarczy wskazówka, np. „na lewo od okna”."))
+    if wall:
+        return (say("Send a photo of this wall in the chat.",
+                    "Podeślij w rozmowie zdjęcie tej ściany."),
+                say("Stand opposite it and include both corners so I can trace the wall.",
+                    "Stań naprzeciwko i zmieść oba narożniki w kadrze. Ustalę, którędy biegnie ściana."))
     if missing:
-        return (f"Pokaż na zdjęciu jeden brakujący element z grupy „{missing[0]}”." if pl else
-                f"Show me one missing item in a photo ({missing[0]}).")
-    return ("Czy wejście jest we właściwym miejscu?" if pl else "Is the entrance in the right place?")
+        kind = missing[0]
+        return (say(f"Send a close-up of one item in this group ({kind}).",
+                    f"Podeślij zbliżenie jednego elementu z grupy „{kind}”."),
+                say("Include the nearest corner or door so I can locate it.",
+                    "Pokaż też najbliższy narożnik albo drzwi. To pomoże mi ustalić położenie."))
+    if state == "unchecked" or q["flags"]:
+        return (say("Measure from the floor to the ceiling beside the entrance.",
+                    "Zmierz wysokość od podłogi do sufitu przy wejściu."),
+                say("Send the value and unit in chat. I will compare it with the scan.",
+                    "Podaj wynik z jednostką w rozmowie. Porównam go ze skanem."))
+    return "", ""
 
 
-def iteration(case, data, ask, change, lang=None, focus_wall=None):
+def iteration(case, data, ask, change, lang=None, focus_wall=None, request_confirmation=False):
     """Keep feedback separate from the geometry and photo fingerprints."""
     path = case / "report.json"
     previous = read_record(path) if path.is_file() and not path.is_symlink() else {}
@@ -271,7 +295,6 @@ def iteration(case, data, ask, change, lang=None, focus_wall=None):
     same = all(previous.get(k) == data[k] for k in ("review_id", "inventory_id"))
     q = data["quality"]
     walls = [f for f in q["surfaces"] if f["axis"] != "z" and f["eligible"]]
-    weak = min(walls, key=lambda f: f["percent"]) if walls else None
     missing = [g["kind"] for g in q["details"] if not g["records"] or g["unresolved"]
                or g["with_photo"] < g["records"]]
     lang = lang or prior.get("lang", "en")
@@ -279,33 +302,50 @@ def iteration(case, data, ask, change, lang=None, focus_wall=None):
         raise ValueError("Choose en or pl for the interface")
     pl = lang == "pl"
     inventory = case / "details.json"
-    views = read_record(inventory).get("wall_photos", []) if inventory.is_file() else []
-    reuse = same and lang == prior.get("lang", "en")
+    document = read_record(inventory) if inventory.is_file() else {}
+    views = document.get("wall_photos", [])
+    seen = {shot["wall"].title() for shot in views}
+    pending = {kind.casefold() for kind in missing}
+    item = next((it for it in document.get("items", []) if it.get("photos") and it.get("name")
+                 and str(it.get("kind", "")).casefold() in pending and not quality.located(it)), None)
+    if request_confirmation:
+        if ask or focus_wall:
+            raise ValueError("Request confirmation separately from the next evidence request")
+        if not same or not (case / "review.html").is_file():
+            raise ValueError("Run update and inspect the current view before requesting confirmation")
+    reuse = (same and lang == prior.get("lang", "en")
+             and request_confirmation == prior.get("request_confirmation", False))
     wall = None
-    if q["scope"] == "room":
+    if q["scope"] == "room" and not request_confirmation:
         if focus_wall:
             wall = None if focus_wall == "none" else focus_wall.title()
         elif reuse and (not ask or ask == prior.get("ask")):
             wall = prior.get("wall")
-        elif weak and not ask and missing and not views and not q["flags"]:
-            wall = weak["name"]
+        elif not ask and q["dimensions"]["state"] not in ("exceeded", "inconclusive"):
+            weak = min(walls, key=lambda f: f["percent"], default=None)
+            if item:
+                wall = str(item["wall"]).title() if item.get("wall") else None
+            elif weak and weak["name"] not in seen and (weak["percent"] < 50 or (missing and not views)):
+                wall = weak["name"]
     face = next((f for f in walls if f["name"] == wall), None)
     reuse = reuse and wall == prior.get("wall")
-    if not ask:
-        ask = prior.get("ask") if reuse else None
-        ask = ask or next_request(q, pl, data["config"].get("home"), missing, wall, views)
-    if not change:
-        if same and lang == prior.get("lang", "en"):
-            change = prior.get("change", "")
-        elif not same and number:
-            change = ("Model uwzględnia ostatnią poprawkę." if pl else "Updated the view with your latest change.")
-        else:
-            change = ""
+    if request_confirmation:
+        ask = ""
+    if reuse and (ask is None or ask == prior.get("ask")):
+        ask = prior.get("ask")
+        if change is None:
+            change = prior.get("change")
+    if ask is None:
+        ask, reason = next_request(q, pl, data["config"].get("home"), missing,
+                                   wall if wall not in seen else None, item)
+        change = change or reason
+    change = change or ""
     for msg in (ask, change):
         if not isinstance(msg, str) or len(msg) > 500:
             raise ValueError("Use brief review messages up to 500 characters")
     unchanged = reuse and ask == prior.get("ask") and change == prior.get("change")
     return dict(number=number if unchanged else number + 1, ask=ask, change=change, missing=missing,
+                request_confirmation=request_confirmation,
                 lang=lang, wall=wall, support=face["percent"] if face else None,
                 dimensions=q["dimensions"]["state"], warning=next(iter(q["flags"]), None),
                 wall_photos=len(views))
@@ -328,7 +368,7 @@ def replace(path, body):
         Path(f.name).unlink(missing_ok=True)
 
 
-def prepare(case, *, ask=None, change=None, lang=None, focus_wall=None):
+def prepare(case, *, ask=None, change=None, lang=None, focus_wall=None, request_confirmation=False):
     # Import here so that reading a report or exporting CAD needs no preview.
     import viewer
     import inspection
@@ -340,7 +380,7 @@ def prepare(case, *, ask=None, change=None, lang=None, focus_wall=None):
             raise ValueError("Move the unrelated agent-views.png out of this case before updating")
     volume = Sample(360000)
     data = inspect(case, volume)
-    data["iteration"] = iteration(case, data, ask, change, lang, focus_wall)
+    data["iteration"] = iteration(case, data, ask, change, lang, focus_wall, request_confirmation)
     room = viewer.preview(case, data, volume)
     template = (HERE / "review.html").read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=True, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
@@ -375,6 +415,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", nargs="?", type=Path)
     parser.add_argument("--demo", action="store_true", help="Create a new synthetic case (default work/demo)")
+    parser.add_argument("--request-confirmation", action="store_true", help="Show the final decision for a previously reviewed case")
     args = parser.parse_args()
     case = args.case or Path("work/demo")
     if not args.demo and not args.case:
@@ -384,7 +425,7 @@ def main():
             if case.exists():
                 raise ValueError(f"{case} exists. Reopen review.html, or rerun without --demo.")
             demo(case)
-        prepare(case)
+        prepare(case, request_confirmation=args.request_confirmation)
     except (OSError, ValueError, TypeError, IndexError, KeyError, OverflowError, csv.Error, struct.error) as exc:
         parser.error(str(exc))
 

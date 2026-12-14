@@ -152,15 +152,15 @@ __ROOM_FRAME__
 <section id="requests" hidden><h2>Survey scope</h2><p id="requested"></p><p id="caution" class="muted"></p></section>
 <section id="recipe" hidden><h2>Proposed geometry</h2><p id="recipeText" class="muted"></p></section>
  </div></div></details>
-<details id="decision"><summary id="decisionTitle">Confirm or correct the layout</summary>
+<details id="decision" hidden><summary id="decisionTitle">Confirm the layout</summary>
 <section>
-<p id="oneStep">Confirm the layout for the final model. You can also describe changes in chat.</p>
+<p id="oneStep">If the model matches your room, save the confirmation and send it in chat. You can still describe changes there.</p>
 <p id="blocked" hidden></p>
-<label class="check"><input type="checkbox" id="orientation"><span id="direction">I checked the orientation, room identities and openings against the scan.</span></label>
+<label class="check"><input type="checkbox" id="orientation"><span id="direction">The walls, doors and windows shown match my home.</span></label>
 <label class="check"><input type="checkbox" id="units"><span id="sizeCheck">I checked the measurements and understand which sizes are still estimates.</span></label>
 <textarea id="notes" rows="2" aria-label="Review notes" placeholder="Describe a mismatch or a limitation to keep in the model."></textarea>
 <div class="actions"><button id="approve" disabled>Save confirmation</button><button id="revise">Save corrections</button></div>
-<p class="muted" id="saveMsg" role="status">Send the saved file to your agent.</p>
+<p class="muted" id="saveMsg" role="status"></p>
 </section>
 </details></main>
 <script type="application/json" id="data">__SURVEY_DATA__</script>
@@ -174,12 +174,11 @@ if(pl){
  document.title='Twój skan 3D · LiDAR to CAD';
  const labels={technicalTitle:'Rzut i pomiary',return3d:'↑ Wróć do 3D',title:'Sprawdź dopasowanie',
   intro:'Porównaj wejście, narożniki i miejsca, w których widać drzwi lub okna.',
-  decisionTitle:'Potwierdź lub popraw układ',
-  oneStep:'Potwierdź układ, aby przygotować końcowy model. Zmiany możesz opisać w rozmowie.',
-  direction:'Układ pomieszczeń, wejście i otwory zgadzają się z moim skanem.',
+  decisionTitle:'Potwierdź układ',
+  oneStep:'Jeśli układ się zgadza, zapisz potwierdzenie i wyślij je w rozmowie. Możesz też napisać, co zmienić.',
+  direction:'Ściany, drzwi i okna pokazane na modelu są we właściwych miejscach.',
   sizeCheck:'Widzę, które wymiary są sprawdzone, a które pozostają przybliżone.',
   approve:'Zapisz potwierdzenie',revise:'Zapisz uwagi',
-  saveMsg:'Wyślij zapisany plik w rozmowie.',
   compare:'Nakładka',edit:'Dopasuj punkty',reset:'Całość',pk:'Rzut',mapTitle:'Pokrycie powierzchni',
   undo:'Cofnij',clear:'Wyczyść',evidenceTitle:'Dane i ograniczenia'};
  for(const [id,label] of Object.entries(labels))if($(id))$(id).textContent=label;
@@ -198,7 +197,12 @@ for(const [x,y] of points){
 }
 $('technical').ontoggle=()=>{if($('technical').open){drawMap();redraw()}};
 if(location.hash==='#technical'||location.hash==='#checks')$('technical').open=true;
-if(location.hash==='#decision')$('decision').open=true;
+const deciding=data.iteration.request_confirmation===true;
+if(deciding){
+ $('decision').hidden=false;
+ $('decision').open=true;
+ $('technical').before($('decision'));
+}
 $('sliceInfo').textContent=integer(data.count)+' points   ·   Z '+cfg.slice_mm.join(' to ')+' mm   ·   '+integer(data.in_slice)+' in slice   ·   '+cfg.units+' source, '+cfg.up.toUpperCase()+' up';
 $('limit').textContent=limit?'Limit '+limit+' mm':'No project limit';
 if(pl){
@@ -552,7 +556,7 @@ for(const id of ['canvas','drawing','slice']){
  };
 }
 function enable(){
- $('approve').disabled=!(ready&&$('orientation').checked&&$('units').checked);
+ $('approve').disabled=!(deciding&&ready&&$('orientation').checked&&$('units').checked);
 }
 function refresh(changed=false){
  if(changed){
@@ -594,9 +598,9 @@ function refresh(changed=false){
  $('blocked').hidden=ready;
  $('blocked').textContent=ready?'':say('Open “','Otwórz „')+$('technicalTitle').textContent+
     say('” and show your agent the highlighted issue.', '” i pokaż agentowi zaznaczony problem.');
- $('orientation').disabled=$('units').disabled=!ready;
+ $('orientation').disabled=$('units').disabled=!deciding||!ready;
  $('status').className=reason?'warn':'';
- $('status').textContent=reason||(hasPlan?'Largest landmark offset '+num(worst)+' mm. Drag to pan or zoom to inspect.':'No plan supplied. Confirm scan orientation only.');
+ $('status').textContent=reason||(hasPlan?'Largest landmark offset '+num(worst)+' mm. Drag to pan or zoom to inspect.':'Scan shown without a floor plan.');
  if(pl)$('status').textContent=reason?(pending?'Wskaż ten sam punkt na skanie.':editing&&fit&&independent()&&!(limit&&worst>limit)?'Wróć do nakładki i sprawdź dopasowanie.':'Poproś agenta o sprawdzenie punktów dopasowania.'):(hasPlan?'Największa odchyłka · '+num(worst)+' mm.':'Skan bez dodatkowego rzutu.');
  enable();redraw();
 }
@@ -609,6 +613,7 @@ $('orientation').onchange=$('units').onchange=enable;
 $('reset').onclick=()=>{for(const k in views)delete views[k];redraw()};
 for(const k of ['plus','minus'])$(k).onclick=()=>{for(const id of editing?['drawing','slice']:['canvas'])zoom(id,k==='plus'?1.5:1/1.5,0,0)};
 function save(ok){
+ if(!deciding)return;
  const notes=$('notes').value.trim();
  if(ok&&$('approve').disabled)return;
  if(!ok&&!notes){$('saveMsg').textContent=say('Add a note about what to correct.','Napisz, co chcesz zmienić.');$('notes').focus();return}
@@ -630,8 +635,8 @@ if(hasPlan){
  $('intro').textContent=say('A dimensioned drawing will help locate tape readings. Continue without a plan only if you can identify the room.',
                            'Jeśli masz rzut z wymiarami, wyślij go w rozmowie. Pomoże sprawdzić wymiary.');
  $('compare').textContent=say('Scan only','Skan');$('alignment').hidden=true;
- $('direction').textContent=say('I checked the orientation, proposed walls and any openings. I accept that there is no plan alignment.',
-                               'Rozpoznaję układ i położenie otworów na skanie. Brakuje porównania z rzutem.');
+ $('direction').textContent=say('The wall layout and the doorways shown match my home.',
+                               'Układ ścian i widoczne przejścia zgadzają się z moim pokojem.');
  refresh();
 }
 if(qa.scope==='section'){
