@@ -1,4 +1,4 @@
-# LiDAR to CAD
+# <img src="docs/logo.png" width="40" height="40" align="top" alt=""> LiDAR to CAD
 
 **Scan one room. Give the files to your agent. Open `room.html` and walk through the details.**
 
