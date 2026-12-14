@@ -6,32 +6,33 @@
 
 ## For people
 
-Rotate the room. Slide between the scan and the model. Pick a window or an outlet to see its photo and measurements.
-
-![The scan overlaid on a fictional room, with the selected window, its reference image and dimensions.](docs/scan-review.png)
-
 ### Copy this into your agent
 
-Use a coding agent that can open files and run Python on your computer. You can start before you scan.
+Use a coding agent that can open local files and run Python. Paste this even if you haven't scanned yet.
 
 ```text
 Use https://github.com/Bochyn/lidar-to-cad and follow SKILL.md.
-Help me see my home in 3D. Speak my language and guide me one step at a time.
-Handle the files and show me the scan in my browser. Update that same view
-as we go. Ask before sharing anything or making the final model.
+Guide me in my language, one step at a time. Handle setup and files.
+Show my scan and proposed model in one private, interactive 3D HTML page.
+Update it as I send corrections. Tell me what to measure on site.
+Ask before sharing anything or making the final model.
 ```
+
+The agent opens your scan in a browser. Rotate it, slide between the scan and the model, then tell the agent what to change. Refresh the same page to see the update. Pick a window or an outlet to see its photo and measurements.
+
+![The scan overlaid on a fictional room, with the selected window, its reference image and dimensions.](docs/scan-review.png)
 
 - **At home?** On an iPhone with LiDAR, try [Modelar](https://apps.apple.com/app/id1572844190). Walk slowly through the doorway and around the room. Keep a photo of each wall. Export **Point Cloud → PLY** with color.
 - **Already scanned?** Give your agent the folder containing your PLY or XYZ point cloud. Add any photos, a sketch or tape measurements you have. Tell it what to find.
 - **Want to try it first?** [Download the examples](https://github.com/Bochyn/lidar-to-cad/archive/refs/heads/main.zip), unzip and open `docs/home.html`. Choose a room to see its floor area and volume. Use **Download 3D** for GLB or **3DM** for Rhino. Open `docs/room.html` to explore six details. Both examples are fictional.
 
-![Two connected rooms with a shared doorway. Selecting the living room shows its dimensions, floor area and volume.](docs/viewer.png)
+![Two connected rooms with a shared doorway, combined floor area and volume.](docs/viewer.png)
 
-**Download 3D** saves a GLB of the proposed walls and modeled details. If only a scan is available, you can download the displayed points. After you confirm the layout, ask for a Rhino 3DM, Blender file or simple IFC4 model.
+**Download 3D** saves a GLB of the proposed walls and modeled details. If only a scan is available, you can download the displayed points. After you confirm the layout, ask for a Rhino 3DM, Blender file or simple IFC4 model. For other formats, name the app you use so your agent can check compatibility.
 
-The first model fits a rectangular room. Your agent traces connected rooms and checks openings against your photos. Complex shapes may need custom work. Check critical sizes with a tape before ordering anything to fit.
+**Check critical dimensions on site with a tape or laser before ordering or cutting.** The first model fits a rectangular room. Your agent traces connected rooms and checks openings against your photos. Complex shapes may need custom work.
 
-The viewer works offline. Your agent may use a cloud service. Check what it can access and keep the HTML private because it contains scan data and may include photos.
+The HTML opens offline with no server. Your agent may use a cloud service. Check what it can access and keep the HTML private because it contains scan data and may include photos.
 
 ## For agents
 

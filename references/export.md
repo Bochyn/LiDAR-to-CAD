@@ -57,6 +57,10 @@ Run in a separate process. This creates a fresh scene with one metre per Blender
 - Inspect an overhead view and cuts at the openings. Check shared walls for duplicate solids, confirm clear dimensions and compare a representative set of modeled faces with the points. Record coverage and outliers. Check important features against independent measurements. Separate file fidelity, model-to-scan distance and physical accuracy.
 - Report uncertainties, which views were inspected, and the next few measurements that would change the result. Review metadata and identifying geometry before any public release.
 
+## Other formats
+
+If the person asks for another format, check which app will open it. Look for an installed local writer and a reader that can verify the result. Say what will transfer, including any loss of editable solids, layers or measurements. Use a copy of the approved scene and a new filename. Reopen the result and compare units, orientation, object count and at least one known span with the original. If you cannot verify it, explain the limitation and keep the existing downloads available. Never upload a private scan to a converter without permission.
+
 ## Simple IFC4
 
 For a coordination file use a separate Python environment. Verified with Python 3.12 and IfcOpenShell 0.9.0.post1. Keep the HTML usable even when an optional exporter is unavailable.

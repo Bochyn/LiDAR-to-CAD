@@ -32,6 +32,8 @@ class OfflineViewer(unittest.TestCase):
               if (document.getElementById('download').download !== 'preview.glb') throw Error('3D snapshot');
               if (!find('roomDims').textContent.includes('m³')) throw Error('missing volume');
               if (find('roomDims').children.length !== 5) throw Error('missing measurements');
+              if (!find('scaleNote').offsetHeight || !find('scaleNote').textContent.includes('on site'))
+                throw Error('missing on-site check');
               document.getElementById('technicalTitle').click();
               if (!document.getElementById('technical').open) throw Error('plan');
               const first = find('photo').src;
@@ -90,6 +92,8 @@ class OfflineViewer(unittest.TestCase):
           if(!$('roomDims').textContent.includes('25.84 m²')) throw Error('floor area');
           $('space').value='1';$('space').onchange();
           if(!$('roomDims').textContent.includes('28.65 m³')) throw Error('room volume');
+          if(!$('scaleNote').offsetHeight || !$('scaleNote').textContent.includes('on site'))
+            throw Error('missing on-site check');
           $('fit').click();
           if(!$('roomDims').textContent.includes('67.18 m³')) throw Error('reset');
           document.documentElement.dataset.check='passed';
