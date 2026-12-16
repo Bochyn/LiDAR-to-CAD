@@ -10,7 +10,7 @@ import statistics
 
 import cloud
 import review
-from quality import faces, tolerance
+from quality import faces, tolerance, wall_tolerance
 
 
 def sample(path, config, limit=50000):
@@ -124,7 +124,7 @@ def proposal(rows, config, home=False):
     )
 
 
-def start(source, case, units, up, wanted, tolerance_mm=None, *, home=False, **guidance):
+def start(source, case, units, up, wanted, tolerance_mm=None, *, wall_tolerance_mm=None, home=False, **guidance):
     if case.exists():
         raise FileExistsError(f"Use a new folder. To revise {case}, run scripts/review.py on it.")
     suffix = source.suffix.lower()
@@ -135,6 +135,8 @@ def start(source, case, units, up, wanted, tolerance_mm=None, *, home=False, **g
     config = dict(units=units, up=up, requested=list(dict.fromkeys(wanted)))
     if tolerance_mm is not None:
         config["check_tolerance_mm"] = tolerance(tolerance_mm)
+    if wall_tolerance_mm is not None:
+        config["wall_tolerance_mm"] = wall_tolerance(wall_tolerance_mm)
     note = proposal(sample(source, config), config, home=home)
     config["proposal_note"] = note
     case.mkdir(parents=True)
@@ -148,6 +150,11 @@ def start(source, case, units, up, wanted, tolerance_mm=None, *, home=False, **g
     return review.prepare(case, **guidance)
 
 
+def add_tolerances(cli):
+    cli.add_argument("--tolerance-mm", type=float, help="Limit on independent scan vs tape differences")
+    cli.add_argument("--wall-tolerance-mm", type=float, help="Limit on local wall-to-scan medians (0 < mm < 60)")
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("source", type=Path)
@@ -157,9 +164,10 @@ if __name__ == "__main__":
     cli.add_argument(
         "--want", action="append", default=[], help="Repeat for each requested detail category"
     )
-    cli.add_argument("--tolerance-mm", type=float, help="User's limit on independent scan vs tape differences")
+    add_tolerances(cli)
     args = cli.parse_args()
     try:
-        start(args.source, args.case, args.units, args.up, args.want, args.tolerance_mm)
+        start(args.source, args.case, args.units, args.up, args.want, args.tolerance_mm,
+              wall_tolerance_mm=args.wall_tolerance_mm)
     except (ValueError, KeyError, IndexError, OSError) as exc:
         cli.error(str(exc))

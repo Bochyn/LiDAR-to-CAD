@@ -27,7 +27,7 @@ Read [the first-room runbook](references/first-room.md). Before any Modelar dire
 
 ## 2. Show the 3D review first
 
-Use `--home` for several connected rooms in one scan. This starts with the whole point cloud and skips the one-room rectangle. Follow [the apartment procedure](references/first-room.md#several-rooms) yourself. For a new upright single-room cloud, replace all example values with confirmed ones. Repeat `--want` for each requested category. Add `--tolerance-mm` only for a stated scan-to-tape limit.
+Use `--home` for several connected rooms in one scan. This starts with the whole point cloud and skips the one-room rectangle. Follow [the apartment procedure](references/first-room.md#several-rooms) yourself. For a new upright single-room cloud, replace all example values with confirmed ones. Repeat `--want` for each requested category. Add `--tolerance-mm` only for a stated scan-to-tape limit. Use `--wall-tolerance-mm` only for a separately agreed limit on local wall-to-scan medians.
 
 ```sh
 python3 scripts/room_tool.py start "PATH" "CASE" --units m --up z --lang en --want Door --want Outlet
@@ -47,7 +47,7 @@ Privately inspect the two cuts and available wall views in `inspection.path`. Co
 
 **Before asking for more** use the photos, section cuts and notes you already have. A photo can identify a switch. A tape reading can establish its height. A second scan is useful only for missing shape that changes the result. If one is justified, give a short route with a recognisable start and end. Keep separate scans in separate frames until registration has independent checks. The [Modelar guide](references/modelar.md) covers both active and saved scans.
 
-If the person only wants to explore, give them the current working view now. If they ask about accuracy, give the worst independent difference and location, or say what remains unchecked. Never combine coverage, scale and detail evidence into a single score.
+If the person only wants to explore, give them the current working view now. If they ask about accuracy, give the worst independent difference and location, or say what remains unchecked. For [wall fit](references/quality.md#wall-fit), read `wall_checks`. Identify the worst patch and gaps using recognizable features. Check a second cut and available photos there. Report the local median, the agreed limit if any and what remains uncertain. Never infer site accuracy from agreement with the same scan.
 
 ## 3. Correct the proposal and gather evidence
 

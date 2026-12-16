@@ -40,6 +40,14 @@ The tool can fit a rectangular room automatically. For a connected apartment, yo
 
 **Check critical dimensions on site with a tape or laser before ordering or cutting.** The page works offline and contains scan data and any attached photos. Keep it private. Check which files your agent can send to its cloud provider.
 
+### How close is a wall to the scan?
+
+**Version 1.0.0 has no pass/fail limit for wall fit.** Its coverage map looks for points within 60 mm of a face. Even 100% coverage can hide a bend. The `--tolerance-mm` option compares independent tape measurements with the scan.
+
+**In this checkout (unreleased)**, ask the agent to show the worst patch on each wall. The review measures perpendicular distances in small patches, usually up to 250 × 250 mm. You choose the limit for the local medians. A single patch over the limit triggers a warning. A gap leaves the result inconclusive unless a measured patch already exceeds the limit. Without a limit, the agent reports distances without declaring a pass.
+
+In the [fictional review](docs/review.html), the east wall has 100% coverage. Its largest local median is **19.8 mm**, about 2.2 m along the wall. An example limit of 10 mm flags 77 of 154 patches. This measures agreement with the sampled scan. The scan itself can be distorted. [See the method and reproduce the check](references/quality.md#wall-fit).
+
 [Download the full kit with the field guide (ZIP)](https://github.com/Bochyn/lidar-to-cad/releases/download/v1.0.0/lidar-to-cad-1.0.0.zip) · [Mateusz Bochyński](https://mateuszbochynski.com) · [LinkedIn](https://www.linkedin.com/in/mateusz-bochy%C5%84ski/) · [X](https://x.com/M8Mateusz) · [Instagram](https://www.instagram.com/bochyn/) · [MIT License](LICENSE)
 
 ## For agents

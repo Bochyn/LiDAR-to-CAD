@@ -49,6 +49,8 @@ class Workflow(unittest.TestCase):
 
     def test_room_comparison_follows_selected_faces(self):
         proof = build.verify(self.data, self.receipt)
+        self.assertIn("wall_checks", proof)
+        self.assertEqual([w["state"] for w in proof["wall_checks"]], ["compared"] * 4)
         station = proof["room_checks"][0]
         self.assertEqual((station["source"], station["id"]), ("W1", "W2"))
         floor = build.room_scene(self.data)["objects"][0]

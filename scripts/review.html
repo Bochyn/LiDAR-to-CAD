@@ -130,7 +130,9 @@ __ROOM_FRAME__
 <div class="row" id="mapBar"><select aria-label="Surface to inspect" id="plane"></select><small id="mapCount"></small></div>
 <canvas id="coverage" role="img"></canvas>
 <div class="muted" id="mapLabels"><span>Supported</span><span>Sparse</span><span>Opening</span></div>
-<p class="muted" id="axes"></p><p class="muted">Green marks the face on the plan. Grey cells need a closer look. Coverage alone cannot verify scale.</p>
+<p class="muted" id="axes"></p>
+<p id="wallFit" hidden></p>
+<p class="muted">Green marks the face on the plan. Grey cells need a closer look. Coverage alone cannot verify scale.</p>
 </details>
 <details id="diagnostics">
 <summary id="evidenceTitle">Evidence and limitations</summary>
@@ -268,7 +270,11 @@ if(pl){
  $('diagnostics').append($('requests'),$('recipe'));
 }
 const hasGap=f=>f.grid.some(row=>row.includes('-'));
-const planes=qa.surfaces.slice().sort((a,b)=>(a.percent??101)-(b.percent??101)||Number(hasGap(b))-Number(hasGap(a)));
+const exceeds=f=>f.wall_fit?.state==='exceeded';
+const worst=f=>f.wall_fit?.worst_mm??0;
+const planes=qa.surfaces.slice().sort((a,b)=>
+  (exceeds(b)?worst(b):0)-(exceeds(a)?worst(a):0)||
+  (a.percent??101)-(b.percent??101)||worst(b)-worst(a)||Number(hasGap(b))-Number(hasGap(a)));
 const plane=()=>planes[$('plane').selectedIndex];
 $('maps').hidden=!planes.length;
 if(qa.scope==='section')$('mapTitle').textContent=say('Possible faces · diagnostic only','Możliwe powierzchnie do sprawdzenia');
@@ -276,6 +282,23 @@ for(const face of planes){
  const pct=face.percent==null?say('no eligible cells','brak danych'):face.percent+'%';
  const names={North:'Ściana u góry rzutu',South:'Ściana u dołu rzutu',West:'Ściana z lewej',East:'Ściana z prawej',Floor:'Podłoga',Ceiling:'Sufit'};
  $('plane').add(new Option((pl?names[face.name]||face.name:face.name)+' · '+pct));
+}
+function describeFit(f){
+ const n=f.measured+' / '+f.eligible;
+ const lines=[say('Wall fit measured in '+n+' cells.','Odchyłkę zmierzono w '+n+' polach.')];
+ if(f.measured){
+   const span=bounds=>bounds.map(Math.round).join('–')+' mm';
+   const along=span(f.worst_u_mm),high=span(f.worst_v_mm),worst=num(f.worst_mm)+' mm';
+   lines.push(say('Largest median distance to the scan is '+worst+', '+along+' from the left of the map and '+high+' from the bottom.',
+                  'Największa mediana odległości od skanu wynosi '+worst+', '+along+' od lewej krawędzi mapy i '+high+' od dołu.'));
+ }
+ if(f.tolerance_mm!=null){
+   const mm=f.tolerance_mm+' mm';
+   if(f.state==='exceeded')lines.push(say('White dots mark cells over '+mm+' ('+f.over_limit+').','Białe punkty oznaczają pola powyżej '+mm+' ('+f.over_limit+').'));
+   else if(f.state==='within')lines.push(say('All cell medians are within '+mm+'.','Mediany wszystkich pól mieszczą się w limicie '+mm+'.'));
+   else lines.push(say('Too little data to check the '+mm+' limit.','Za mało danych do oceny limitu '+mm+'.'));
+ }else lines.push(say('No wall limit set.','Brak ustalonego limitu dla ściany.'));
+ return lines.join(' ');
 }
 function drawMap(){
  const f=plane();
@@ -289,7 +312,13 @@ function drawMap(){
  f.grid.forEach((row,j)=>[...row].forEach((value,i)=>{
    ctx.fillStyle={'1':'#173796','0':'#aeb8c9','-':'#ffffff'}[value];
    ctx.fillRect(i*dx,j*dy,dx-2,dy-2);
+   if(exceeds(f)&&f.deviations_mm[j][i]>f.wall_fit.tolerance_mm){
+     ctx.fillStyle='#fff';ctx.beginPath();
+     ctx.arc((i+.5)*dx-1,(j+.5)*dy-1,Math.min(dx,dy)*.21,0,2*Math.PI);ctx.fill();
+   }
  }));
+ $('wallFit').hidden=!f.wall_fit;
+ $('wallFit').textContent=f.wall_fit?describeFit(f.wall_fit):'';
  $('mapCount').textContent=f.covered+' / '+f.eligible+say(' cells supported',' pól z danymi');
  $('axes').textContent=(pl?'':(f.axis==='x'?'+Y':'+X')+' right · '+(f.axis==='z'?'+Y':'+Z')+' up · ')+Math.round(width)+' × '+Math.round(height)+' mm';
  c.setAttribute('aria-label',f.name+' · '+$('mapCount').textContent+'. '+$('axes').textContent);

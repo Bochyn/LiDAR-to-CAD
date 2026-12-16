@@ -31,6 +31,17 @@ class RoomTool(unittest.TestCase):
         return self.run_tool("start", self.source / "scan.ply", self.case, "--up", "z",
                              "--units", "m", "--want", "Outlet")
 
+    def test_wall_limit_reaches_the_review_and_status(self):
+        args = ("start", self.source / "scan.ply", self.case, "--up", "z", "--units", "m")
+        self.run_tool(*args, "--wall-tolerance-mm", "60", error=True)
+        self.assertFalse(self.case.exists())
+        first = self.run_tool(*args, "--wall-tolerance-mm", "10")
+        self.assertEqual(first["checks"]["state"], "unchecked")
+        self.assertIsNone(first["checks"]["tolerance_mm"])
+        self.assertEqual(len(first["wall_checks"]), 4)
+        self.assertTrue(any(f["state"] == "exceeded" for f in first["wall_checks"]))
+        self.assertEqual(first, self.run_tool("status", self.case))
+
     def payload(self):
         page = self.page.read_text(encoding="utf-8")
         self.assertLess(page.index('id="studio"'), page.index('id="checks"'))
@@ -159,6 +170,7 @@ class RoomTool(unittest.TestCase):
         initial = self.run_tool("start", self.source / "scan.ply", self.case, "--home",
                                 "--units", "m", "--up", "z", "--lang", "pl")
         self.assertEqual(initial["view"], "cloud")
+        self.assertEqual(initial["wall_checks"], [])
         self.assertNotIn("row_2", initial["inspection"])
         self.assertEqual(self.payload()["boxes"], [])
         self.assertNotIn("room", json.loads((self.case / "survey.json").read_text()))

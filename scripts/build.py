@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 
 from check_scale import positive
+from quality import wall_checks
 from room import room_scene
 from review import inspect, validate_anchors
 from scene import read_record
@@ -55,7 +56,8 @@ def verify(data, decision):
         raise ValueError("Review mode does not match inputs")
     result = {"review_id": data["review_id"], "decision": decision, "scale_applied": 1,
               "scale": data["scale"], "sections": data["sections"],
-              "dimension_check": data["quality"]["dimensions"]}
+              "dimension_check": data["quality"]["dimensions"],
+              "wall_checks": wall_checks(data["quality"]["surfaces"])}
     result["inventory_id"] = decision.get("inventory_id", data.get("inventory_id"))
     if data["plan"]:
         result["alignment"] = alignment(decision["anchors"], data["config"].get("max_error_mm"))

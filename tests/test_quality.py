@@ -78,6 +78,97 @@ class Quality(unittest.TestCase):
         payload, _ = viewer.pack(self.case, revised, build.room_scene(revised))
         self.assertIn("±10 mm", payload["check"])
 
+    def test_wall_limit_is_independent_of_tape_checks(self):
+        review.demo(self.case)
+        original = review.inspect(self.case)
+        cfg = original["config"]
+        cfg.update(wall_tolerance_mm=10, check_tolerance_mm=20)
+        (self.case / "survey.json").write_text(json.dumps(cfg))
+        revised = review.inspect(self.case)
+        q = revised["quality"]
+        self.assertEqual(q["dimensions"]["state"], "within")
+        self.assertEqual(q["geometry"], "inspect")
+        self.assertIn("East", q["next_action"])
+        self.assertNotEqual(original["review_id"], revised["review_id"])
+        east = next(f for f in q["surfaces"] if f["name"] == "East")
+        self.assertEqual(east["percent"], 100)
+        fit = east["wall_fit"]
+        self.assertEqual(fit["state"], "exceeded")
+        self.assertEqual((fit.get("over_limit"), fit["measured"]), (77, 154))
+        self.assertGreater(fit["worst_u_mm"][0], 1800)
+        self.assertAlmostEqual(fit["worst_mm"], 18, delta=3)
+        payload, _ = viewer.pack(self.case, revised, build.room_scene(revised))
+        self.assertIn("East", payload["check"])
+        self.assertEqual(
+            review.iteration(self.case, revised, None, None)["wall"], "East"
+        )
+
+    def test_return_and_opening_points_cannot_validate_wall_fit(self):
+        # A partial opening misses the cell centre. The floor can also light up this cell.
+        rows = [(0, x, z) for x in (80, 110, 150) for z in (5, 75, 100)]
+        face = quality.surface(
+            rows,
+            "side",
+            0,
+            0,
+            [0, 250],
+            [0, 250],
+            [(0, 250, 0, 120)],
+            wall=True,
+            limit=10,
+        )
+        self.assertEqual(face["percent"], 100)
+        self.assertEqual(face["wall_fit"]["state"], "inconclusive")
+        self.assertIsNone(face["deviations_mm"][0][0])
+
+    def test_long_wall_checks_the_last_patch_even_when_p95_is_small(self):
+        # Repeated hits in one square must not hide a local step.
+        wall = {
+            "id": "W",
+            "layer": "Walls",
+            "min": [0, 0, 0],
+            "max": [10000, 120, 1000],
+        }
+        data = {
+            "config": {"layout": [wall]},
+            "scale": None,
+            "sections": {},
+            "points": [],
+        }
+        rows = [
+            (x + d, 2, z + 100)
+            for x in range(0, 10000, 250)
+            for z in range(0, 1000, 250)
+            for d in (90, 120, 150)
+        ]
+        rows[-3:] = [(x, -12, z) for x, _, z in rows[-3:]]
+        rows.extend([(9870, 0, 850)] * 100)
+
+        def check(limit):
+            data["config"]["wall_tolerance_mm"] = limit
+            q = quality.assess(rows, data, {})
+            self.assertIn("wall_fit", q["surfaces"][0])
+            return q["surfaces"][0]["wall_fit"]
+
+        fit = check(12)
+        self.assertEqual(
+            (fit["state"], fit["p95_mm"], fit["worst_mm"]), ("within", 2, 12)
+        )
+        self.assertEqual(fit["worst_u_mm"], [9750, 10000])
+        self.assertEqual(fit["worst_v_mm"], [750, 1000])
+        self.assertEqual(check(11.999)["state"], "exceeded")
+        rows[:] = [p for p in rows if p[0] < 9750]
+        rows.extend((x, 0, 5) for x in range(9800, 9990, 25))
+        rows.extend(
+            (x, -61, z) for x in range(9800, 9990, 25) for z in range(0, 1000, 40)
+        )
+        self.assertEqual(check(12)["state"], "inconclusive")
+        rows.clear()
+        self.assertIsNone(check(12)["worst_mm"])
+        for invalid in [True, "5", None, 0, -1, 60, 90, float("nan"), float("inf")]:
+            with self.assertRaises(ValueError):
+                check(invalid)
+
     def test_same_station_or_weak_pair_cannot_certify_a_tolerance(self):
         review.demo(self.case)
         data = review.inspect(self.case)

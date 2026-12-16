@@ -11,6 +11,7 @@ import sys
 
 import cloud
 import prepare
+import quality
 import review
 import viewer
 from scene import read_record
@@ -32,6 +33,7 @@ def brief(case, report):
         "source_points": report["count"],
         "axes": report["axis_note"],
         "checks": q["dimensions"],
+        "wall_checks": quality.wall_checks(q["surfaces"]),
         "warnings": q["flags"],
         "details": q["details"],
     }
@@ -110,7 +112,7 @@ def main():
     start.add_argument("--units", required=True, choices=list(cloud.UNITS))
     start.add_argument("--want", action="append", default=[])
     start.add_argument("--home", action="store_true", help="Keep a connected multi-room scan intact. Skip the single-room fit.")
-    start.add_argument("--tolerance-mm", type=float)
+    prepare.add_tolerances(start)
     edit = commands.add_parser("update", help="Refresh the same review after evidence or survey edits")
     edit.add_argument("--photo", type=Path)
     edit.add_argument("--request-confirmation", action="store_true",
@@ -131,7 +133,8 @@ def main():
         with contextlib.redirect_stdout(io.StringIO()):
             if a.action == "start":
                 result = brief(a.case, prepare.start(a.scan, a.case, a.units, a.up, a.want,
-                                                     a.tolerance_mm, home=a.home, lang=a.lang,
+                                                     a.tolerance_mm, wall_tolerance_mm=a.wall_tolerance_mm,
+                                                     home=a.home, lang=a.lang,
                                                      focus_wall=a.focus_wall, ask=a.ask, change=a.change))
             elif a.action == "update":
                 result = update(a.case, ask=a.ask, change=a.change, photo=a.photo, item=a.item,

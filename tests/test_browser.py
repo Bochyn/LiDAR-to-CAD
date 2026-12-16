@@ -36,6 +36,15 @@ class OfflineViewer(unittest.TestCase):
                 throw Error('missing on-site check');
               document.getElementById('technicalTitle').click();
               if (!document.getElementById('technical').open) throw Error('plan');
+              if (plane().name !== 'East') throw Error('missing worst wall');
+              const choose = name => {
+                $('plane').selectedIndex = planes.findIndex(f => f.name === name);
+                $('plane').onchange();
+              };
+              choose('East');
+              if (!$('wallFit').offsetHeight || !$('wallFit').textContent.includes('mm')) throw Error('wall fit');
+              choose('Floor');
+              if ($('wallFit').offsetHeight) throw Error('stale wall fit');
               const first = find('photo').src;
               find('next').click();
               if (!first.startsWith('data:image') || find('photo').src === first) throw Error('photo');

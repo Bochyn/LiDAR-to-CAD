@@ -10,6 +10,8 @@ from itertools import combinations
 
 from cloud import finite
 
+FACE_BAND_MM = 60
+
 
 def faces(rows, axis):
     """Rank opposing planes by occupied area, not density on the nearest object."""
@@ -45,7 +47,53 @@ def faces(rows, axis):
     ]
 
 
-def surface(rows, name, axis, offset, u, v, gaps=()):
+def wall_tolerance(value):
+    mm = finite([value], 1)[0]
+    if not 0 < mm < FACE_BAND_MM:
+        raise ValueError(
+            f"wall_tolerance_mm must be positive and below {FACE_BAND_MM} mm"
+        )
+    return mm
+
+
+def wall_fit(face, deviations, dx, dy, limit):
+    """Compare local medians so a short step cannot disappear in a long wall."""
+    values = sorted(deviations.values())
+    n = len(values)
+    eligible = face["eligible"]
+    over = sum(value > limit for value in values) if limit is not None else None
+    if over:
+        state = "exceeded"
+    elif not n or n < eligible:
+        state = "inconclusive"
+    else:
+        state = "compared" if limit is None else "within"
+    result = {
+        "name": face["name"],
+        "axis": face["axis"],
+        "offset_mm": face["offset_mm"],
+        "state": state,
+        "tolerance_mm": limit,
+        "measured": n,
+        "eligible": eligible,
+        "over_limit": over,
+        "median_mm": None,
+        "p95_mm": None,
+        "worst_mm": None,
+    }
+    if n:
+        i, j = max(deviations, key=deviations.get)
+        result.update(
+            median_mm=statistics.median(values),
+            p95_mm=values[math.ceil(0.95 * n) - 1],
+            worst_mm=values[-1],
+            worst_u_mm=[i * dx, (i + 1) * dx],
+            worst_v_mm=[j * dy, (j + 1) * dy],
+        )
+    return result
+
+
+def surface(rows, name, axis, offset, u, v, gaps=(), *, wall=False, limit=None):
     """Count spatially distinct hits in a narrow band around one proposed face."""
     a, b = [k for k in range(3) if k != axis]
     # Bound the grid even on a poorly cropped survey.
@@ -53,16 +101,23 @@ def surface(rows, name, axis, offset, u, v, gaps=()):
     nx, ny = (max(1, math.ceil((hi - lo) / step)) for lo, hi in (u, v))
     dx, dy = (u[1] - u[0]) / nx, (v[1] - v[0]) / ny
     cells = defaultdict(set)
+    distances = defaultdict(lambda: defaultdict(list))
     for p in rows:
-        if abs(p[axis] - offset) > 60 or not (
-            u[0] <= p[a] < u[1] and v[0] <= p[b] < v[1]
-        ):
+        distance = abs(p[axis] - offset)
+        if distance > FACE_BAND_MM or not (u[0] <= p[a] < u[1] and v[0] <= p[b] < v[1]):
             continue
         x, y = p[a] - u[0], p[b] - v[0]
-        cell = cells[min(nx - 1, int(x / dx)), min(ny - 1, int(y / dy))]
-        if len(cell) < 3:
-            cell.add((int(x / 20), int(y / 20)))
+        key = min(nx - 1, int(x / dx)), min(ny - 1, int(y / dy))
+        square = int(x / 20), int(y / 20)
+        if len(cells[key]) < 3:
+            cells[key].add(square)
+        # Perpendicular returns, floor and ceiling can support the map at an edge.
+        if not wall or min(x, y, u[1] - p[a], v[1] - p[b]) < FACE_BAND_MM:
+            continue
+        if not any(l <= x < r and bottom <= y < top for l, r, bottom, top in gaps):
+            distances[key][square].append(distance)
     grid = []
+    deviations = {}
     for j in reversed(range(ny)):
         row = ""
         for i in range(nx):
@@ -71,11 +126,16 @@ def surface(rows, name, axis, offset, u, v, gaps=()):
                 row += "-"
             else:
                 row += "1" if len(cells.get((i, j), ())) >= 3 else "0"
+                squares = distances.get((i, j))
+                if squares and len(squares) >= 3:
+                    deviations[i, j] = statistics.median(
+                        map(statistics.median, squares.values())
+                    )
         grid.append(row)
     covered = sum(r.count("1") for r in grid)
     eligible = nx * ny - sum(r.count("-") for r in grid)
     middle = "".join(row[1:-1] for row in grid[1:-1])
-    return {
+    face = {
         "edge_only": covered > 0 and "0" in middle and "1" not in middle,
         "name": name,
         "axis": "xyz"[axis],
@@ -87,10 +147,19 @@ def surface(rows, name, axis, offset, u, v, gaps=()):
         "eligible": eligible,
         "percent": round(100 * covered / eligible, 1) if eligible else None,
     }
+    if wall:
+        face["wall_fit"] = wall_fit(face, deviations, dx, dy, limit)
+        face["deviations_mm"] = [
+            [deviations.get((i, j)) for i in range(nx)] for j in reversed(range(ny))
+        ]
+    return face
 
 
 def surfaces(rows, data):
     cfg = data["config"]
+    limit = (
+        wall_tolerance(cfg["wall_tolerance_mm"]) if "wall_tolerance_mm" in cfg else None
+    )
     if "layout" in cfg:
         for box in cfg["layout"]:
             lo, hi, name = box["min"], box["max"], box["id"]
@@ -100,7 +169,16 @@ def surfaces(rows, data):
             else:
                 axis = 0 if x[1] - x[0] < y[1] - y[0] else 1
                 sides = (
-                    surface(rows, name, axis, d, y if axis == 0 else x, z)
+                    surface(
+                        rows,
+                        name,
+                        axis,
+                        d,
+                        y if axis == 0 else x,
+                        z,
+                        wall=True,
+                        limit=limit,
+                    )
                     for d in (lo[axis], hi[axis])
                 )
                 yield max(sides, key=lambda s: s["covered"])
@@ -133,9 +211,38 @@ def surfaces(rows, data):
                 for o in (room or {}).get("openings", [])
                 if o["wall"] == label.lower()
             ]
-            yield surface(rows, label, axis, offset, along, z, gaps)
+            yield surface(
+                rows, label, axis, offset, along, z, gaps, wall=bool(room), limit=limit
+            )
     yield surface(rows, "Floor", 2, z[0], x, y)
     yield surface(rows, "Ceiling", 2, z[1], x, y)
+
+
+def wall_checks(surfaces):
+    return [f["wall_fit"] for f in surfaces if "wall_fit" in f]
+
+
+def wall_issues(surfaces):
+    issues = [
+        fit
+        for fit in wall_checks(surfaces)
+        if fit["tolerance_mm"] is not None and fit["state"] != "within"
+    ]
+    return sorted(issues, key=lambda fit: fit["worst_mm"] or 0, reverse=True)
+
+
+def wall_warning(fit):
+    if fit["state"] == "exceeded":
+        start, end = fit["worst_u_mm"]
+        return (
+            f"{fit['name']} wall exceeds the {fit['tolerance_mm']:g} mm limit. "
+            f"Worst local median {fit['worst_mm']:.1f} mm, {start:.0f}–{end:.0f} mm along the face. "
+            "Check the surface in a second cut and a photo."
+        )
+    return (
+        f"{fit['name']} wall fit is inconclusive. Measured {fit['measured']} of "
+        f"{fit['eligible']} cells. Inspect missing areas and openings."
+    )
 
 
 def tolerance(value):
@@ -288,6 +395,7 @@ def assess(rows, data, document):
         flags.append(
             "No complete set of planes. Check the up axis, floor and ceiling, then try another cut."
         )
+    flags.extend(wall_warning(fit) for fit in wall_issues(faces_seen))
     for face in faces_seen:
         if face["edge_only"]:
             flags.append(

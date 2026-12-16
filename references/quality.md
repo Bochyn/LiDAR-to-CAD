@@ -44,6 +44,27 @@ In **Surface coverage**, pick a face. Its trace is green in the overlay. West an
 
 For a second horizontal cut, vary `slice_mm` on a working copy. For a vertical section, iterate `cloud.points(scan_path, config)` from `scripts/cloud.py`. For example, take points within 50 mm of a chosen X station and plot Y against Z at equal scale. Compare an unobstructed station with the disputed one. Restore the intended review cut and regenerate the page before asking for a decision.
 
+### Wall fit
+
+How close is the proposed face to the sampled points? Open **Plan and measurements → Surface coverage** and select a wall. Read `quality.surfaces[].wall_fit` in the report or `wall_checks` in the agent output. A section without a model has no wall checks. For a traced layout, the result covers only the selected side of each wall piece.
+
+1. Use the same sample, ±60 mm search band and eligible grid cells as coverage. For fit, also discard points within 60 mm of the face perimeter and points projected into an opening. This reduces contamination from the floor, ceiling and adjoining walls.
+2. Measure the absolute perpendicular distance from each retained point to the model plane. Take the median in each projected 20 mm square, then the median of those values in each cell with at least three occupied squares. This gives a dense spot one vote. `deviations_mm` follows the coverage grid. A null means excluded or insufficient support.
+3. `median_mm` and `p95_mm` summarize the measured cell medians (nearest rank for P95). Judge the **largest** cell median, `worst_mm`, so a short deviation at the far end stays visible. `worst_u_mm` and `worst_v_mm` are ranges from the lower left of the face map, in mm. Add the lower face bounds to locate the cell in scan coordinates.
+
+Use `--wall-tolerance-mm` at intake or set `wall_tolerance_mm` in `survey.json` only when the person supplies a limit for this statistic. It must be greater than zero and smaller than the 60 mm search radius. A limit at or above the radius could never flag an observed distance.
+
+| State | Interpretation |
+| --- | --- |
+| `exceeded` | At least one cell median exceeds the limit, even if other cells are missing. White dots mark these cells. `over_limit` counts them. |
+| `inconclusive` | No observed exceedance, but at least one eligible cell lacks support or there are no eligible cells. |
+| `compared` | All eligible cells measured, no limit supplied. |
+| `within` | Every eligible cell measured and every median at or below the limit, before rounding. |
+
+This tests local medians against the same cloud used for modeling. Individual points can lie farther away. A wall beyond the search band may disappear from the check. Nearby furniture can supply false support. Inspect both ends, missing cells and the worst patch in another cut. Verify critical clearances independently on site.
+
+**Reproduce the example.** Run `python3 scripts/review.py --demo CASE` with a fresh folder. Add `"wall_tolerance_mm": 10` to the top level of the generated `CASE/survey.json`, then run `python3 scripts/room_tool.py update CASE`. On East, 154 of 154 cells have support. The largest median is 19.8 mm at 2,185–2,428 mm along the wall and 2,127–2,364 mm above its base. The other three walls stay within this illustrative limit. The tape checks still have no limit.
+
 ### 2. Distances
 
 Only `measurements.csv` rows marked `check` count toward `quality.dimensions`. Reserve distinct stations. Confirm independence and endpoints yourself. A copied distance or two reconstructions of the same capture do not provide independent evidence.

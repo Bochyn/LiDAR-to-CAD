@@ -26,11 +26,13 @@ Run `python3 scripts/review.py CASE`. Open `CASE/review.html` locally. The scrip
 3. Subtract optional `origin_mm` after that axis change. For a floor at Z = −1350 mm, use `[0,0,-1350]`.
 4. Apply optional `yaw_deg` counterclockwise about +Z. This rotates the coordinate frame rigidly. Record any leveling done before these steps. The section includes the lower height and excludes the upper height of `slice_mm`.
 
-The preview samples at most 45,000 points from the cut. Wall measurements use all points in their specified bands, including heights outside the cut. A noisy outlier can stretch the preview. Inspect and, if justified, crop a working copy.
+The preview samples at most 45,000 points from the cut. Opposing sections use all points in their specified bands, including heights outside the cut. Coverage and wall fit share a separate sample of up to 50,000 points. A noisy outlier can stretch the preview. Inspect and, if justified, crop a working copy.
 
 ## Scan review
 
 Both `prepare.py` and `review.py` write `report.json` and `review.html`. See [scan quality](quality.md) for the diagnostic map and exact interpretation of `quality`. Keep versions before rerunning a review.
+
+For a stated [wall fit](quality.md#wall-fit) limit, set `wall_tolerance_mm` in `survey.json` to a number strictly between 0 and 60, or pass `--wall-tolerance-mm` at intake. Omit it otherwise. Regenerate the review after changes. `wall_checks` in the agent output and `verified.json` records each assessed face and the location of its largest local median.
 
 If the person specifies a maximum absolute difference between scan and independent tape readings, add `check_tolerance_mm` as a positive JSON number in `survey.json`. The equivalent option in `prepare.py` is `--tolerance-mm`. Leave it out if unknown. An exceeded limit or insufficient support for a control warns in both review and viewer. The build records `dimension_check` in `verified.json` alongside the raw comparison. A changed limit requires a fresh review. Treat a visualization accepted with an unresolved discrepancy as approximate.
 

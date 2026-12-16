@@ -30,7 +30,7 @@ Set `--focus-wall east` only if the **next** step concerns that wall. The **Show
 
 Run these commands from the skill folder. Replace the example paths, directions and words with actual evidence. Keep one private case for this scan. Each command returns one JSON object. On a nonzero exit, read the error on stderr, fix the cause and retry. Never present an older file as current.
 
-1. `python3 scripts/room_tool.py status "CASE"` reads the last review. Check `view`, `iteration.ask`, `warnings` and `checks`. The ID tracks survey inputs. Photo changes affect the inventory ID. The review number tracks both, plus the agent's notes. Start a new case only for a new scan.
+1. `python3 scripts/room_tool.py status "CASE"` reads the last review. Check `view`, `iteration.ask`, `warnings`, `wall_checks` and `checks`. The ID tracks survey inputs. Photo changes affect the inventory ID. The review number tracks both, plus the agent's notes. Start a new case only for a new scan.
 2. Open the 3D view before asking for more. Drag to rotate and move the slider. Choose **Point cloud** and tap a point for its local XYZ. Use the wall view to investigate gaps. Wall names are local axes. Translate them into recognizable features such as “the wall with the window”. Explain what you can see and request one missing observation in chat. Ask for a photo, a measurement or a short description. Never make the person search for model errors.
 3. Inspect the response. Apply supported changes to `survey.json`, `measurements.csv` or `details.json` yourself. Run `update` once with a short description and the next request. Give the person the same link. Keep revision numbers in your notes. The page updates when reopened or refreshed. It has no upload service or file watcher.
 
@@ -49,7 +49,7 @@ The review embeds a reproducible sample of up to 360,000 points. **Overlay** cut
 
 ## Answer before asking for approval
 
-Open `report.json` and `review.html`. Follow [scan quality](quality.md) to check geometry, independent distances and item evidence separately. A stated scan-to-tape limit goes in `--tolerance-mm` when preparing a new case or `check_tolerance_mm` when revising it. Without a stated limit, report the differences and leave the limit unset.
+Open `report.json` and `review.html`. Follow [scan quality](quality.md) to check geometry, independent distances and item evidence separately. A stated scan-to-tape limit goes in `--tolerance-mm` when preparing a new case or `check_tolerance_mm` when revising it. A [wall fit](quality.md#wall-fit) limit goes in `--wall-tolerance-mm` or `wall_tolerance_mm`. Without a stated limit, report the differences and leave the limit unset.
 
 Give the user the current result in their language. Name a recognizable wall, the weakest evidence and the next step. For example, “I can trace the room. The area beside the entrance has little coverage. I’ll compare it with your doorway photo before asking for another pass.” Finish checks on existing material before sending someone back to the room.
 

@@ -276,6 +276,9 @@ def next_request(q, pl, home, missing, wall, item):
                     f"Podeślij zbliżenie jednego elementu z grupy „{kind}”."),
                 say("Include the nearest corner or door so I can locate it.",
                     "Pokaż też najbliższy narożnik albo drzwi. To pomoże mi ustalić położenie."))
+    if quality.wall_issues(q["surfaces"]):
+        return "", say("I need to check the wall position against another section.",
+                       "Sprawdzę położenie ściany na drugim przekroju.")
     if state == "unchecked" or q["flags"]:
         return (say("Measure from the floor to the ceiling beside the entrance.",
                     "Zmierz wysokość od podłogi do sufitu przy wejściu."),
@@ -323,8 +326,11 @@ def iteration(case, data, ask, change, lang=None, focus_wall=None, request_confi
             wall = prior.get("wall")
         elif not ask and q["dimensions"]["state"] not in ("exceeded", "inconclusive"):
             weak = min(walls, key=lambda f: f["percent"], default=None)
+            issue = next((fit for fit in quality.wall_issues(walls) if fit["name"] not in seen), None)
             if item:
                 wall = str(item["wall"]).title() if item.get("wall") else None
+            elif issue:
+                wall = issue["name"]
             elif weak and weak["name"] not in seen and (weak["percent"] < 50 or (missing and not views)):
                 wall = weak["name"]
     face = next((f for f in walls if f["name"] == wall), None)

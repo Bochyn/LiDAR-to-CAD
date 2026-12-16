@@ -375,6 +375,9 @@ def pack(case, data, shell, volume=None):
         if worst["mad_mm"] > 20:
             payload["check"] = f"Check {worst['axis'].upper()} on site. Spread across patches (MAD) {worst['mad_mm']:.0f} mm."
     check = data["quality"]["dimensions"]
+    issues = quality.wall_issues(data["quality"]["surfaces"])
+    if issues:
+        payload["check"] = quality.wall_warning(issues[0]) + " " + payload.get("check", "")
     if check["state"] in ("inconclusive", "exceeded"):
         payload["check"] = data["quality"]["next_action"] + " " + payload.get("check", "")
     return payload, solids
