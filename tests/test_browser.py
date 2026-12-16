@@ -14,6 +14,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import viewer
 import review
+from room import room_scene
 
 
 @unittest.skipUnless(os.environ.get("LIDAR_CHROME_BIN"), "set LIDAR_CHROME_BIN for browser tests")
@@ -77,14 +78,18 @@ class OfflineViewer(unittest.TestCase):
             case = Path(root) / "room"
             review.demo(case)
             survey = case / "survey.json"
-            cfg = json.loads(survey.read_text())
+            data = review.inspect(case)
+            cfg = data["config"]
+            cfg["layout"] = room_scene(data)["objects"]
+            del cfg["room"]
             cfg["wall_tolerance_mm"] = 10
             survey.write_text(json.dumps(cfg))
-            report = review.prepare(case, lang="pl", focus_wall="none")
+            report = review.prepare(case, lang="pl")
             self.assertFalse(report["iteration"]["ask"])
             page = (case / "review.html").read_text(encoding="utf-8")
             self.check_html(page.replace("</body>", """<script>
               if (!$('advice').textContent.includes('przekroju')) throw Error('missing advice');
+              if (!$('mapLabels').textContent.includes('Styk')) throw Error('mislabelled junction');
               document.documentElement.dataset.check = 'passed';
             </script></body>"""))
 

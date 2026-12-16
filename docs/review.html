@@ -1063,6 +1063,7 @@ function cell(row,value){
  const td=row.insertCell();td.textContent=value;return td;
 }
 const qa=data.quality, control=qa.dimensions;
+if(qa.scope==='layout')$('mapLabels').lastElementChild.textContent=say('Wall junction','Styk ścian');
 $('state').textContent={section_only:'Section only',inspect:'Inspect geometry',review:'Compare geometry'}[qa.geometry];
 $('advice').textContent=qa.next_action;
 if(qa.flags.length || control.reasons.length || control.state==='exceeded')$('advice').className='warn';
