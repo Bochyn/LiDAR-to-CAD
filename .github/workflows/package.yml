@@ -11,9 +11,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      VERSION: 1.0.0
-      REVISION: 7263e32a36567cbd6e8182d7994d293477dd7a71
-      SKILL_SHA256: 88949aca28e5f04c4209bd310784d346a2cf7420cb415bb65ad0a7052365e3d3
+      VERSION: 1.1.0
+      REVISION: ${{ github.sha }}
+      SKILL_SHA256: ac18cecbf7c25cd5af76eb7d5c89040f0f3565fc1eec4175142457d9f2fb382e
     steps:
       - name: Verify the released skill and load the build instructions
         run: |

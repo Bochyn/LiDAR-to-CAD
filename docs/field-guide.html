@@ -35,7 +35,7 @@ figure{margin:16px 0}img{display:block;width:100%;height:auto}figcaption{margin-
 <main><h1>Scan one room</h1>
 <p class="lead">Paste the prompt into an agent that can run Python on your computer. It will walk you through the scan. Use the checklist below if you want to take notes.</p>
 <details id="starter"><summary>Start with your agent</summary>
-<textarea id="prompt" aria-label="Starter prompt" rows="7" readonly>Use https://github.com/Bochyn/lidar-to-cad at tag v1.0.0.
+<textarea id="prompt" aria-label="Starter prompt" rows="7" readonly>Use https://github.com/Bochyn/lidar-to-cad at tag v1.1.0.
 Read SKILL.md. Handle setup and guide me in my language.
 Show my scan and proposed model in one private 3D page.
 Check what I already gave you. If something is missing,
@@ -100,7 +100,7 @@ Ask before sharing files or exporting the final model.</textarea>
 <p id="saveMsg" role="status"></p><label for="notes"><b>Your handoff</b></label><textarea id="notes" rows="9" readonly></textarea>
 <p class="small">The brief excludes your scan and photos. The CSV stores distances in millimetres. Keep all files together in a private folder. Check your agent’s file handling and who will see your data before sharing any files.</p>
 </section></main>
-<footer>Mateusz Bochyński · <a target="_blank" rel="noopener noreferrer" href="https://github.com/Bochyn/lidar-to-cad/tree/v1.0.0">LiDAR to CAD</a> · One-room field guide</footer>
+<footer>Mateusz Bochyński · <a target="_blank" rel="noopener noreferrer" href="https://github.com/Bochyn/lidar-to-cad/tree/v1.1.0">LiDAR to CAD</a> · One-room field guide</footer>
 <script>window.addEventListener('message',e=>{
  if(e.source!==window.parent || e.data?.type!=='homepage:theme')return;
  const value=e.data.theme||e.data.value;
@@ -243,7 +243,7 @@ function update(){
  intro.textContent=missing.length?'Check these items while you are there':'Field notes recorded. Geometry still needs review.';
  $('next').replaceChildren(intro,ul);
  const brief=[
-  'Clone https://github.com/Bochyn/lidar-to-cad.git at tag v1.0.0 in a new folder. Read SKILL.md and follow it. My goal is a private interactive room.html. Never publish my survey.',
+  'Clone https://github.com/Bochyn/lidar-to-cad.git at tag v1.1.0 in a new folder. Read SKILL.md and follow it. My goal is a private interactive room.html. Never publish my survey.',
   'Goal: '+$('goal').value+'. Deliverables: '+$('output').value+'.',
   'Input: '+(fileType?fileType+' (sample checked only)':'file not checked')+'. Cloud units: '+($('raw').value||'unknown')+'. Up: '+($('up').value||'unknown')+'.',
   $('app').value==='existing'?'I already captured the room. Skip the trial and inspect my files first.':'If I have no scan yet, guide me through a sample export, slow overlapping passes and low views under sills and furniture.',
