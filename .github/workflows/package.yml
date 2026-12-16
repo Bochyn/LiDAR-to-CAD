@@ -13,7 +13,7 @@ jobs:
     env:
       VERSION: 1.1.0
       REVISION: ${{ github.sha }}
-      SKILL_SHA256: 3736d23f3c199affb4b18396487cffebd7f44b5b6679a71d4b7d6f2f84119b75
+      SKILL_SHA256: 71e6401722fb8731de15861350d4c84ed95b1ca78aae2c210bbff6ed7e83d4df
     steps:
       - name: Verify the released skill and load the build instructions
         run: |

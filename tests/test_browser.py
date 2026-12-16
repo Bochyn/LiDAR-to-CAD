@@ -90,6 +90,7 @@ class OfflineViewer(unittest.TestCase):
             self.check_html(page.replace("</body>", """<script>
               if (!$('advice').textContent.includes('przekroju')) throw Error('missing advice');
               if (!$('mapLabels').textContent.includes('Styk')) throw Error('mislabelled junction');
+              if (!$('wallFit').textContent.includes('Drugą stronę')) throw Error('missing face scope');
               document.documentElement.dataset.check = 'passed';
             </script></body>"""))
 

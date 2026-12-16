@@ -103,6 +103,19 @@ class Quality(unittest.TestCase):
             review.iteration(self.case, revised, None, None)["wall"], "East"
         )
 
+    def test_packaged_wall_example_matches_the_documented_limit(self):
+        root = Path(__file__).resolve().parents[1]
+        page = (root / "docs/review.html").read_text(encoding="utf-8")
+        payload = page.split('<script type="application/json" id="data">', 1)[1]
+        demo = json.loads(payload.split("</script>", 1)[0])
+        east = next(f for f in demo["quality"]["surfaces"] if f["name"] == "East")
+        fit = east["wall_fit"]
+        self.assertEqual((fit["tolerance_mm"], fit["state"]), (10, "exceeded"))
+        self.assertEqual((fit["over_limit"], fit["measured"]), (77, 154))
+        self.assertEqual(round(fit["worst_mm"], 1), 19.8)
+        default = json.loads((root / "examples/room/survey.json").read_text())
+        self.assertNotIn("wall_tolerance_mm", default)
+
     def test_return_and_opening_points_cannot_validate_wall_fit(self):
         # A partial opening misses the cell centre. The floor can also light up this cell.
         rows = [(0, x, z) for x in (80, 110, 150) for z in (5, 75, 100)]

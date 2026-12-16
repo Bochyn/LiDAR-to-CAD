@@ -286,7 +286,8 @@ for(const face of planes){
  const names={North:'Ściana u góry rzutu',South:'Ściana u dołu rzutu',West:'Ściana z lewej',East:'Ściana z prawej',Floor:'Podłoga',Ceiling:'Sufit'};
  $('plane').add(new Option((pl?names[face.name]||face.name:face.name)+' · '+pct));
 }
-function describeFit(f){
+function describeFit(face){
+ const f=face.wall_fit;
  if(f.state==='not_assessable')return say(
    'No usable wall patch remains after excluding edges and openings. Check this face in a section.',
    'Po odcięciu krawędzi i otworów nie ma miejsca na pomiar. Sprawdź tę ścianę na przekroju.');
@@ -307,8 +308,10 @@ function describeFit(f){
    if(f.state==='inconclusive')lines.push(say('Some patches lack enough points.','W części pól brakuje danych.'));
    lines.push(say('No wall limit set.','Brak ustalonego limitu dla ściany.'));
  }
- if(f.measured<f.eligible)lines.push(say('Hollow circles mark covered cells with too few points for a fit.',
+ if(f.measured<face.covered)lines.push(say('Hollow circles mark covered cells with too few points for a fit.',
    'Okręgi oznaczają pola z pokryciem, w których brakuje danych do oceny dopasowania.'));
+ if(f.other_side_assessed===false)lines.push(say('Only the selected face was checked. Inspect the other side separately.',
+   'Wynik dotyczy wybranego lica. Drugą stronę ściany sprawdź osobno.'));
  return lines.join(' ');
 }
 function drawMap(){
@@ -332,7 +335,7 @@ function drawMap(){
    }
  }));
  $('wallFit').hidden=!f.wall_fit;
- $('wallFit').textContent=f.wall_fit?describeFit(f.wall_fit):'';
+ $('wallFit').textContent=f.wall_fit?describeFit(f):'';
  $('mapCount').textContent=f.covered+' / '+f.eligible+say(' cells supported',' pól z danymi');
  $('axes').textContent=(pl?'':(f.axis==='x'?'+Y':'+X')+' right · '+(f.axis==='z'?'+Y':'+Z')+' up · ')+Math.round(width)+' × '+Math.round(height)+' mm';
  c.setAttribute('aria-label',f.name+' · '+$('mapCount').textContent+'. '+$('axes').textContent);
