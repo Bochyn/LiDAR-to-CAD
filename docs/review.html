@@ -1090,7 +1090,7 @@ if(qa.details.length){
 }
 if(pl){
  $('state').textContent={section_only:'Sam skan',inspect:'Sprawdź układ',review:'Porównaj z pokojem'}[qa.geometry];
- $('advice').textContent=data.iteration.ask;
+ $('advice').textContent=data.iteration.ask||data.iteration.change;
  $('controlsNote').textContent=control.count?
    'Liczba pomiarów kontrolnych · '+control.count+'. Największa różnica przy '+control.worst_id+' wynosi '+num(diff)+' mm.'+
    (control.reasons.length?' Wynik niejednoznaczny.':control.tolerance_mm?' Limit ±'+control.tolerance_mm+' mm.':''):
@@ -1100,9 +1100,11 @@ if(pl){
 }
 const hasGap=f=>f.grid.some(row=>row.includes('-'));
 const exceeds=f=>f.wall_fit?.state==='exceeded';
+const incomplete=f=>f.wall_fit?.state==='inconclusive'||f.wall_fit?.state==='not_assessable';
 const worst=f=>f.wall_fit?.worst_mm??0;
 const planes=qa.surfaces.slice().sort((a,b)=>
   (exceeds(b)?worst(b):0)-(exceeds(a)?worst(a):0)||
+  Number(incomplete(b))-Number(incomplete(a))||
   (a.percent??101)-(b.percent??101)||worst(b)-worst(a)||Number(hasGap(b))-Number(hasGap(a)));
 const plane=()=>planes[$('plane').selectedIndex];
 $('maps').hidden=!planes.length;
@@ -1125,7 +1127,7 @@ function describeFit(f){
                   'Największa mediana odległości od skanu wynosi '+worst+', '+along+' od lewej krawędzi mapy i '+high+' od dołu.'));
  }
  if(f.tolerance_mm!=null){
-   const mm=f.tolerance_mm+' mm';
+   const mm=(pl?String(f.tolerance_mm).replace('.',','):f.tolerance_mm)+' mm';
    if(f.state==='exceeded')lines.push(say('White dots mark cells over '+mm+' ('+f.over_limit+').','Białe punkty oznaczają pola powyżej '+mm+' ('+f.over_limit+').'));
    else if(f.state==='within')lines.push(say('All cell medians are within '+mm+'.','Mediany wszystkich pól mieszczą się w limicie '+mm+'.'));
    else lines.push(say('Too little data to check the '+mm+' limit.','Za mało danych do oceny limitu '+mm+'.'));
@@ -1133,6 +1135,8 @@ function describeFit(f){
    if(f.state==='inconclusive')lines.push(say('Some patches lack enough points.','W części pól brakuje danych.'));
    lines.push(say('No wall limit set.','Brak ustalonego limitu dla ściany.'));
  }
+ if(f.measured<f.eligible)lines.push(say('Hollow circles mark covered cells with too few points for a fit.',
+   'Okręgi oznaczają pola z pokryciem, w których brakuje danych do oceny dopasowania.'));
  return lines.join(' ');
 }
 function drawMap(){
@@ -1147,9 +1151,12 @@ function drawMap(){
  f.grid.forEach((row,j)=>[...row].forEach((value,i)=>{
    ctx.fillStyle={'1':'#173796','0':'#aeb8c9','-':'#ffffff'}[value];
    ctx.fillRect(i*dx,j*dy,dx-2,dy-2);
-   if(exceeds(f)&&f.deviations_mm[j][i]>f.wall_fit.tolerance_mm){
-     ctx.fillStyle='#fff';ctx.beginPath();
-     ctx.arc((i+.5)*dx-1,(j+.5)*dy-1,Math.min(dx,dy)*.21,0,2*Math.PI);ctx.fill();
+   if(value!=='1'||!f.wall_fit?.eligible)return;
+   const distance=f.deviations_mm[j][i];
+   if(distance==null||(exceeds(f)&&distance>f.wall_fit.tolerance_mm)){
+     ctx.beginPath();ctx.arc((i+.5)*dx-1,(j+.5)*dy-1,Math.min(dx,dy)*.21,0,2*Math.PI);
+     if(distance==null){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke()}
+     else{ctx.fillStyle='#fff';ctx.fill()}
    }
  }));
  $('wallFit').hidden=!f.wall_fit;

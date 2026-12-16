@@ -72,6 +72,22 @@ class OfflineViewer(unittest.TestCase):
             self.check_html(html)
             self.assertFalse((case / "model").exists())
 
+    def test_polish_advice_when_the_agent_needs_another_section(self):
+        with tempfile.TemporaryDirectory() as root:
+            case = Path(root) / "room"
+            review.demo(case)
+            survey = case / "survey.json"
+            cfg = json.loads(survey.read_text())
+            cfg["wall_tolerance_mm"] = 10
+            survey.write_text(json.dumps(cfg))
+            report = review.prepare(case, lang="pl", focus_wall="none")
+            self.assertFalse(report["iteration"]["ask"])
+            page = (case / "review.html").read_text(encoding="utf-8")
+            self.check_html(page.replace("</body>", """<script>
+              if (!$('advice').textContent.includes('przekroju')) throw Error('missing advice');
+              document.documentElement.dataset.check = 'passed';
+            </script></body>"""))
+
     def test_decision_is_offered_only_when_the_agent_requests_it(self):
         with tempfile.TemporaryDirectory() as root:
             case = Path(root) / "room"

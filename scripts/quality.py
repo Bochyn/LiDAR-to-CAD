@@ -115,7 +115,9 @@ def wall_fit(face, deviations, dx, dy, limit, min_squares):
     return result
 
 
-def surface(rows, name, axis, offset, u, v, gaps=(), *, wall=False, limit=None):
+def surface(
+    rows, name, axis, offset, u, v, gaps=(), *, wall=False, limit=None, opposite=None
+):
     """Count spatially distinct hits in a narrow band around one proposed face."""
     a, b = [k for k in range(3) if k != axis]
     # Bound the grid even on a poorly cropped survey.
@@ -124,9 +126,14 @@ def surface(rows, name, axis, offset, u, v, gaps=(), *, wall=False, limit=None):
     dx, dy = (u[1] - u[0]) / nx, (v[1] - v[0]) / ny
     cells = defaultdict(set)
     distances = defaultdict(lambda: defaultdict(list))
+    # A layout gap is a solid junction. Keep its perpendicular returns out of fit.
+    pad = FACE_BAND_MM if opposite is not None else 0
     for p in rows:
         distance = abs(p[axis] - offset)
         if distance > FACE_BAND_MM or not (u[0] <= p[a] < u[1] and v[0] <= p[b] < v[1]):
+            continue
+        # A thin partition can put both faces in the same search band.
+        if opposite is not None and distance > abs(p[axis] - opposite):
             continue
         x, y = p[a] - u[0], p[b] - v[0]
         key = min(nx - 1, int(x / dx)), min(ny - 1, int(y / dy))
@@ -136,7 +143,10 @@ def surface(rows, name, axis, offset, u, v, gaps=(), *, wall=False, limit=None):
         # Perpendicular returns, floor and ceiling can support the map at an edge.
         if not wall or min(x, y, u[1] - p[a], v[1] - p[b]) <= FACE_BAND_MM:
             continue
-        if not any(l <= x < r and bottom <= y < top for l, r, bottom, top in gaps):
+        if not any(
+            l - pad <= x < r + pad and bottom - pad <= y < top + pad
+            for l, r, bottom, top in gaps
+        ):
             distances[key][square].append(distance)
     grid = []
     deviations = {}
@@ -178,6 +188,19 @@ def surface(rows, name, axis, offset, u, v, gaps=(), *, wall=False, limit=None):
     return face
 
 
+def junctions(layout, axis, offset, side, u, v):
+    """Project adjoining walls onto the face, including hidden corner extensions."""
+    along = 1 - axis
+    for other in layout:
+        if other["layer"] != "Walls" or abs(other[side][axis] - offset) > 1e-6:
+            continue
+        lo, hi = other["min"], other["max"]
+        if max(lo[along], u[0]) < min(hi[along], u[1]) and max(lo[2], v[0]) < min(
+            hi[2], v[1]
+        ):
+            yield lo[along] - u[0], hi[along] - u[0], lo[2] - v[0], hi[2] - v[0]
+
+
 def surfaces(rows, data):
     cfg = data["config"]
     limit = (
@@ -191,18 +214,24 @@ def surfaces(rows, data):
                 yield surface(rows, name, 2, z[1], x, y)
             else:
                 axis = 0 if x[1] - x[0] < y[1] - y[0] else 1
+                u = y if axis == 0 else x
                 sides = (
                     surface(
                         rows,
                         name,
                         axis,
                         d,
-                        y if axis == 0 else x,
+                        u,
                         z,
+                        list(junctions(cfg["layout"], axis, d, side, u, z)),
                         wall=True,
                         limit=limit,
+                        opposite=opposite,
                     )
-                    for d in (lo[axis], hi[axis])
+                    for d, opposite, side in (
+                        (lo[axis], hi[axis], "max"),
+                        (hi[axis], lo[axis], "min"),
+                    )
                 )
                 face = max(sides, key=lambda s: s["covered"])
                 face["wall_fit"]["other_side_assessed"] = False

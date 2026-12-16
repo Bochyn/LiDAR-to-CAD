@@ -121,6 +121,57 @@ class Quality(unittest.TestCase):
         self.assertEqual(face["wall_fit"]["state"], "inconclusive")
         self.assertIsNone(face["deviations_mm"][0][0])
 
+    def test_layout_corners_do_not_change_the_room_verdict(self):
+        review.demo(self.case)
+        data = review.inspect(self.case)
+        for thickness in (140, 220, 300):
+            with self.subTest(thickness=thickness):
+                data["config"]["room"]["wall_mm"] = thickness
+                cfg = dict(data["config"], wall_tolerance_mm=10)
+                cfg["layout"] = build.room_scene(data)["objects"]
+                del cfg["room"]
+                (self.case / "survey.json").write_text(json.dumps(cfg))
+                q = review.inspect(self.case)["quality"]
+                issues = quality.wall_issues(q["surfaces"])
+                self.assertEqual([w["name"] for w in issues], ["east-end"])
+                self.assertAlmostEqual(issues[0]["worst_mm"], 19.8, delta=0.1)
+
+    def test_layout_excludes_the_join_and_return_of_a_partition(self):
+        layout = [
+            {
+                "id": "Long",
+                "layer": "Walls",
+                "min": [0, -200, 0],
+                "max": [1250, 0, 1000],
+            },
+            {"id": "T", "layer": "Walls", "min": [500, 0, 0], "max": [750, 900, 1000]},
+        ]
+        rows = [
+            (x, 0, z)
+            for x in range(0, 1250, 40)
+            if not 500 <= x <= 750
+            for z in range(0, 1000, 40)
+        ]
+        rows.extend((x, 45, z) for x in (499, 751) for z in range(1000))
+        data = {"config": {"layout": layout, "wall_tolerance_mm": 10}}
+        face = next(quality.surfaces(rows, data))
+        self.assertEqual(face["grid"], ["11-11"] * 4)
+        self.assertEqual(face["wall_fit"]["state"], "within")
+        self.assertEqual(face["wall_fit"]["worst_mm"], 0)
+
+    def test_thin_lining_uses_the_side_facing_the_points(self):
+        wall = {
+            "id": "Lining",
+            "layer": "Walls",
+            "min": [0, 0, 0],
+            "max": [50, 2000, 2500],
+        }
+        data = {"config": {"layout": [wall], "wall_tolerance_mm": 10}}
+        rows = [(50, y, z) for y in range(0, 2000, 40) for z in range(0, 2500, 40)]
+        fit = next(quality.surfaces(rows, data))["wall_fit"]
+        self.assertEqual((fit["offset_mm"], fit["state"]), (50, "within"))
+        self.assertFalse(fit["other_side_assessed"])
+
     def test_long_wall_checks_the_last_patch_even_when_p95_is_small(self):
         # Repeated hits in one square must not hide a local step.
         wall = {

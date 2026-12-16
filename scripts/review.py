@@ -410,7 +410,9 @@ def prepare(case, *, ask=None, change=None, lang=None, focus_wall=None, request_
     print("Surface support on", q["sample_points"], "sampled points:",
           ", ".join(f'{s["name"]} {s["percent"]:g}%' for s in q["surfaces"] if s["eligible"])
           or "not established")
-    print("Next:", data["iteration"]["ask"])
+    action = data["iteration"]["ask"] or data["iteration"]["change"]
+    if action:
+        print("Next:", action)
     if not data["plan"]:
         print("Scan only. Ask for a dimensioned plan and a marked orientation.")
     if not data["scale"] or not data["scale"]["check_count"]:
