@@ -326,13 +326,16 @@ def iteration(case, data, ask, change, lang=None, focus_wall=None, request_confi
             wall = prior.get("wall")
         elif not ask and q["dimensions"]["state"] not in ("exceeded", "inconclusive"):
             weak = min(walls, key=lambda f: f["percent"], default=None)
-            issue = next((fit for fit in quality.wall_issues(walls) if fit["name"] not in seen), None)
+            issue = next((fit for fit in quality.wall_issues(walls)
+                          if fit["name"] not in seen and fit["state"] != "not_assessable"), None)
             if item:
                 wall = str(item["wall"]).title() if item.get("wall") else None
-            elif issue:
+            elif issue and issue["state"] == "exceeded":
                 wall = issue["name"]
             elif weak and weak["name"] not in seen and (weak["percent"] < 50 or (missing and not views)):
                 wall = weak["name"]
+            elif issue and not views:
+                wall = issue["name"]
     face = next((f for f in walls if f["name"] == wall), None)
     reuse = reuse and wall == prior.get("wall")
     if request_confirmation:

@@ -284,6 +284,9 @@ for(const face of planes){
  $('plane').add(new Option((pl?names[face.name]||face.name:face.name)+' · '+pct));
 }
 function describeFit(f){
+ if(f.state==='not_assessable')return say(
+   'No usable wall patch remains after excluding edges and openings. Check this face in a section.',
+   'Po odcięciu krawędzi i otworów nie ma miejsca na pomiar. Sprawdź tę ścianę na przekroju.');
  const n=f.measured+' / '+f.eligible;
  const lines=[say('Wall fit measured in '+n+' cells.','Odchyłkę zmierzono w '+n+' polach.')];
  if(f.measured){
@@ -297,7 +300,10 @@ function describeFit(f){
    if(f.state==='exceeded')lines.push(say('White dots mark cells over '+mm+' ('+f.over_limit+').','Białe punkty oznaczają pola powyżej '+mm+' ('+f.over_limit+').'));
    else if(f.state==='within')lines.push(say('All cell medians are within '+mm+'.','Mediany wszystkich pól mieszczą się w limicie '+mm+'.'));
    else lines.push(say('Too little data to check the '+mm+' limit.','Za mało danych do oceny limitu '+mm+'.'));
- }else lines.push(say('No wall limit set.','Brak ustalonego limitu dla ściany.'));
+ }else{
+   if(f.state==='inconclusive')lines.push(say('Some patches lack enough points.','W części pól brakuje danych.'));
+   lines.push(say('No wall limit set.','Brak ustalonego limitu dla ściany.'));
+ }
  return lines.join(' ');
 }
 function drawMap(){

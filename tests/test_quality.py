@@ -136,12 +136,13 @@ class Quality(unittest.TestCase):
             "points": [],
         }
         rows = [
-            (x + d, 2, z + 100)
+            (x + d, 2, z + h)
             for x in range(0, 10000, 250)
             for z in range(0, 1000, 250)
             for d in (90, 120, 150)
+            for h in (100, 150)
         ]
-        rows[-3:] = [(x, -12, z) for x, _, z in rows[-3:]]
+        rows[-6:] = [(x, -12, z) for x, _, z in rows[-6:]]
         rows.extend([(9870, 0, 850)] * 100)
 
         def check(limit):
@@ -156,6 +157,7 @@ class Quality(unittest.TestCase):
         )
         self.assertEqual(fit["worst_u_mm"], [9750, 10000])
         self.assertEqual(fit["worst_v_mm"], [750, 1000])
+        self.assertEqual(fit.get("min_squares"), 6)
         self.assertEqual(check(11.999)["state"], "exceeded")
         rows[:] = [p for p in rows if p[0] < 9750]
         rows.extend((x, 0, 5) for x in range(9800, 9990, 25))
@@ -168,6 +170,38 @@ class Quality(unittest.TestCase):
         for invalid in [True, "5", None, 0, -1, 60, 90, float("nan"), float("inf")]:
             with self.assertRaises(ValueError):
                 check(invalid)
+
+    def test_a_line_of_hits_can_cover_a_cell_but_cannot_verify_the_patch(self):
+        for line in (
+            [(x, 90) for x in (80, 110, 150)],
+            [(x, x) for x in (65, 95, 130, 170)],
+        ):
+            rows = [(0, x, y) for x, y in line] + [(70, x, y) for x, y in line]
+            for limit in (None, 10):
+                f = quality.surface(
+                    rows, "side", 0, 0, [0, 250], [0, 250], wall=True, limit=limit
+                )
+                self.assertEqual(f["percent"], 100)
+                self.assertEqual(f["wall_fit"]["state"], "inconclusive")
+                self.assertEqual(quality.wall_issues([f]), [f["wall_fit"]])
+
+    def test_narrow_pier_needs_a_section_even_with_dense_returns(self):
+        for width in (100, 120):
+            rows = [(0, x, y) for x in range(0, width, 5) for y in range(0, 1000, 20)]
+            f = quality.surface(
+                rows, "pier", 0, 0, [0, width], [0, 1000], wall=True, limit=10
+            )
+            self.assertEqual(f["percent"], 100)
+            fit = f["wall_fit"]
+            self.assertEqual(fit["eligible"], 0)
+            self.assertEqual(fit["state"], "not_assessable")
+            self.assertIsNone(fit["worst_mm"])
+
+    def test_a_missing_patch_warns_without_a_tolerance(self):
+        rows = [(0, x, y) for x in range(80, 750, 30) for y in range(80, 940, 30)]
+        f = quality.surface(rows, "side", 0, 0, [0, 1000], [0, 1000], wall=True)
+        self.assertEqual(f["wall_fit"]["state"], "inconclusive")
+        self.assertEqual(quality.wall_issues([f]), [f["wall_fit"]])
 
     def test_same_station_or_weak_pair_cannot_certify_a_tolerance(self):
         review.demo(self.case)

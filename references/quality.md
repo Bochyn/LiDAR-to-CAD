@@ -46,18 +46,19 @@ For a second horizontal cut, vary `slice_mm` on a working copy. For a vertical s
 
 ### Wall fit
 
-How close is the proposed face to the sampled points? Open **Plan and measurements → Surface coverage** and select a wall. Read `quality.surfaces[].wall_fit` in the report or `wall_checks` in the agent output. A section without a model has no wall checks. For a traced layout, the result covers only the selected side of each wall piece.
+How close is the proposed face to the sampled points? Open **Plan and measurements → Surface coverage** and select a wall. Read `quality.surfaces[].wall_fit` in the report or `wall_checks` in the agent output. A section without a model has no wall checks. For a traced layout, the result covers only the selected side of each wall piece (`other_side_assessed: false`). Inspect the opposite side separately.
 
 1. Use the same sample, ±60 mm search band and eligible grid cells as coverage. For fit, also discard points within 60 mm of the face perimeter and points projected into an opening. This reduces contamination from the floor, ceiling and adjoining walls.
-2. Measure the absolute perpendicular distance from each retained point to the model plane. Take the median in each projected 20 mm square, then the median of those values in each cell with at least three occupied squares. This gives a dense spot one vote. `deviations_mm` follows the coverage grid. A null means excluded or insufficient support.
-3. `median_mm` and `p95_mm` summarize the measured cell medians (nearest rank for P95). Judge the **largest** cell median, `worst_mm`, so a short deviation at the far end stays visible. `worst_u_mm` and `worst_v_mm` are ranges from the lower left of the face map, in mm. Add the lower face bounds to locate the cell in scan coordinates.
+2. Measure the absolute perpendicular distance from each retained point to the model plane. Take the median in each occupied 20 mm square, then the median across those squares in each cell. Each dense spot gets one vote. A fit needs at least four squares, with one in each quadrant of the occupied squares' bounding box. A single scan line cannot establish a surface. `min_squares` is the smallest count among measured cells. `deviations_mm` follows the coverage grid. A null means excluded or insufficient support.
+3. `median_mm` and `p95_mm` summarize the measured cell medians (nearest rank for P95). Judge the **largest** cell median, `worst_mm`, so a short deviation at the far end stays visible. `worst_u_mm` and `worst_v_mm` are ranges from the lower left of the face map, in mm. Add `u_mm[0]` and `v_mm[0]` respectively to locate the cell in scan coordinates.
 
 Use `--wall-tolerance-mm` at intake or set `wall_tolerance_mm` in `survey.json` only when the person supplies a limit for this statistic. It must be greater than zero and smaller than the 60 mm search radius. A limit at or above the radius could never flag an observed distance.
 
 | State | Interpretation |
 | --- | --- |
 | `exceeded` | At least one cell median exceeds the limit, even if other cells are missing. White dots mark these cells. `over_limit` counts them. |
-| `inconclusive` | No observed exceedance, but at least one eligible cell lacks support or there are no eligible cells. |
+| `inconclusive` | At least one eligible cell lacks support and no measured cell exceeded a limit. The review warns even without a limit. |
+| `not_assessable` | Openings exclude all cells or the face is at most 140 mm wide or high. After two 60 mm margins there is room for at most one row or column of squares. Inspect a section. |
 | `compared` | All eligible cells measured, no limit supplied. |
 | `within` | Every eligible cell measured and every median at or below the limit, before rounding. |
 

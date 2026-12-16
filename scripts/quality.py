@@ -11,6 +11,7 @@ from itertools import combinations
 from cloud import finite
 
 FACE_BAND_MM = 60
+SQUARE_MM = 20
 
 
 def faces(rows, axis):
@@ -56,13 +57,31 @@ def wall_tolerance(value):
     return mm
 
 
-def wall_fit(face, deviations, dx, dy, limit):
+def patch_supported(squares):
+    """A single scan line can cover many squares but cannot support a surface."""
+    if len(squares) < 4:
+        return False
+    xs, ys = zip(*squares)
+    mid_x = (min(xs) + max(xs)) / 2
+    mid_y = (min(ys) + max(ys)) / 2
+    return len({(x > mid_x, y > mid_y) for x, y in squares}) == 4
+
+
+def wall_fit(face, deviations, dx, dy, limit, min_squares):
     """Compare local medians so a short step cannot disappear in a long wall."""
     values = sorted(deviations.values())
     n = len(values)
     eligible = face["eligible"]
+    # After both margins, a narrow pier may not even span two square columns.
+    if (
+        min(hi - lo for lo, hi in (face["u_mm"], face["v_mm"]))
+        <= 2 * FACE_BAND_MM + SQUARE_MM
+    ):
+        eligible = 0
     over = sum(value > limit for value in values) if limit is not None else None
-    if over:
+    if not eligible:
+        state = "not_assessable"
+    elif over:
         state = "exceeded"
     elif not n or n < eligible:
         state = "inconclusive"
@@ -72,9 +91,12 @@ def wall_fit(face, deviations, dx, dy, limit):
         "name": face["name"],
         "axis": face["axis"],
         "offset_mm": face["offset_mm"],
+        "u_mm": face["u_mm"],
+        "v_mm": face["v_mm"],
         "state": state,
         "tolerance_mm": limit,
         "measured": n,
+        "min_squares": min_squares,
         "eligible": eligible,
         "over_limit": over,
         "median_mm": None,
@@ -108,11 +130,11 @@ def surface(rows, name, axis, offset, u, v, gaps=(), *, wall=False, limit=None):
             continue
         x, y = p[a] - u[0], p[b] - v[0]
         key = min(nx - 1, int(x / dx)), min(ny - 1, int(y / dy))
-        square = int(x / 20), int(y / 20)
+        square = int(x / SQUARE_MM), int(y / SQUARE_MM)
         if len(cells[key]) < 3:
             cells[key].add(square)
         # Perpendicular returns, floor and ceiling can support the map at an edge.
-        if not wall or min(x, y, u[1] - p[a], v[1] - p[b]) < FACE_BAND_MM:
+        if not wall or min(x, y, u[1] - p[a], v[1] - p[b]) <= FACE_BAND_MM:
             continue
         if not any(l <= x < r and bottom <= y < top for l, r, bottom, top in gaps):
             distances[key][square].append(distance)
@@ -127,7 +149,7 @@ def surface(rows, name, axis, offset, u, v, gaps=(), *, wall=False, limit=None):
             else:
                 row += "1" if len(cells.get((i, j), ())) >= 3 else "0"
                 squares = distances.get((i, j))
-                if squares and len(squares) >= 3:
+                if squares and patch_supported(squares):
                     deviations[i, j] = statistics.median(
                         map(statistics.median, squares.values())
                     )
@@ -148,7 +170,8 @@ def surface(rows, name, axis, offset, u, v, gaps=(), *, wall=False, limit=None):
         "percent": round(100 * covered / eligible, 1) if eligible else None,
     }
     if wall:
-        face["wall_fit"] = wall_fit(face, deviations, dx, dy, limit)
+        weakest = min((len(distances[key]) for key in deviations), default=None)
+        face["wall_fit"] = wall_fit(face, deviations, dx, dy, limit, weakest)
         face["deviations_mm"] = [
             [deviations.get((i, j)) for i in range(nx)] for j in reversed(range(ny))
         ]
@@ -181,7 +204,9 @@ def surfaces(rows, data):
                     )
                     for d in (lo[axis], hi[axis])
                 )
-                yield max(sides, key=lambda s: s["covered"])
+                face = max(sides, key=lambda s: s["covered"])
+                face["wall_fit"]["other_side_assessed"] = False
+                yield face
         return
 
     room = cfg.get("room")
@@ -226,12 +251,21 @@ def wall_issues(surfaces):
     issues = [
         fit
         for fit in wall_checks(surfaces)
-        if fit["tolerance_mm"] is not None and fit["state"] != "within"
+        if fit["state"] in ("inconclusive", "exceeded", "not_assessable")
     ]
-    return sorted(issues, key=lambda fit: fit["worst_mm"] or 0, reverse=True)
+    return sorted(
+        issues,
+        key=lambda fit: (fit["state"] == "exceeded", fit["worst_mm"] or 0),
+        reverse=True,
+    )
 
 
 def wall_warning(fit):
+    if fit["state"] == "not_assessable":
+        return (
+            f"{fit['name']} has no usable wall patch after edge and opening exclusions. "
+            "Check the face in a section."
+        )
     if fit["state"] == "exceeded":
         start, end = fit["worst_u_mm"]
         return (

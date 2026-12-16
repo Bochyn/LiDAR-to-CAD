@@ -1,6 +1,7 @@
 """Optional offline UI regression. Set LIDAR_CHROME_BIN to a Chromium executable."""
 
 import base64
+import json
 import math
 import os
 from pathlib import Path
@@ -21,6 +22,10 @@ class OfflineViewer(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             case = Path(root) / "room"
             review.demo(case)
+            survey = case / "survey.json"
+            cfg = json.loads(survey.read_text())
+            cfg["wall_tolerance_mm"] = 10
+            survey.write_text(json.dumps(cfg))
             review.prepare(case, ask="Check the window.")
             path = case / "review.html"
             html = path.read_text(encoding="utf-8").replace("</body>", """<script>
@@ -42,7 +47,14 @@ class OfflineViewer(unittest.TestCase):
                 $('plane').onchange();
               };
               choose('East');
-              if (!$('wallFit').offsetHeight || !$('wallFit').textContent.includes('mm')) throw Error('wall fit');
+              if (!$('wallFit').offsetHeight || !$('wallFit').textContent.includes('10 mm')) throw Error('wall fit');
+              const c=$('coverage'),ctx=c.getContext('2d');
+              let dots=0;
+              for(let j=0;j<11;j++)for(let i=0;i<14;i++){
+                const pixel=ctx.getImageData((i+.5)*c.width/14-1,(j+.5)*c.height/11-1,1,1).data;
+                if(pixel[0]===255&&pixel[1]===255&&pixel[2]===255)dots++;
+              }
+              if(dots!==77) throw Error('unexpected number of over-limit markers');
               choose('Floor');
               if ($('wallFit').offsetHeight) throw Error('stale wall fit');
               const first = find('photo').src;
